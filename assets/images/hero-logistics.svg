@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Corridor logistique Chine vers Sénégal — Fret Express, Aérien et Maritime">
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#091310"/>
+      <stop offset="55%" stop-color="#0D261D"/>
+      <stop offset="100%" stop-color="#0F4B35"/>
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="72%" cy="28%" r="46%">
+      <stop offset="0%" stop-color="#D4A017" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#D4A017" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F6B4B" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#06140F" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="goldArc" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F6B4B"/>
+      <stop offset="45%" stop-color="#D4A017"/>
+      <stop offset="100%" stop-color="#F2CC63"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background & atmospheric glow -->
+  <rect width="800" height="600" fill="url(#heroBg)"/>
+  <rect width="800" height="600" fill="url(#goldGlow)"/>
+
+  <!-- Subtle Meridian & Latitude Grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" fill="none">
+    <path d="M0 120 H800 M0 220 H800 M0 320 H800 M0 420 H800"/>
+    <path d="M120 0 V600 M260 0 V600 M400 0 V600 M540 0 V600 M680 0 V600"/>
+    <circle cx="400" cy="300" r="210" stroke-dasharray="6 8"/>
+    <circle cx="400" cy="300" r="300" stroke-dasharray="3 10"/>
+  </g>
+
+  <!-- Stylized Continents Silhouette (Asia -> Africa corridor) -->
+  <path d="M470 95 L560 80 L660 95 L725 145 L710 215 L645 255 L580 245 L535 200 L485 170 Z"
+        fill="#133D2E" stroke="#1C6349" stroke-width="1.5" opacity="0.82"/>
+  <path d="M95 200 L195 190 L265 245 L285 335 L235 415 L180 435 L145 360 L90 295 Z"
+        fill="#133D2E" stroke="#1C6349" stroke-width="1.5" opacity="0.82"/>
+
+  <!-- Air & Sea Corridor Arcs from China (Guangzhou/Yiwu/Shenzhen) to Senegal (Dakar) -->
+  <path d="M635 195 Q 410 75 145 270" fill="none" stroke="url(#goldArc)" stroke-width="3.5" stroke-dasharray="10 7" stroke-linecap="round"/>
+  <path d="M615 225 Q 415 355 145 280" fill="none" stroke="#1EA072" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.85"/>
+
+  <!-- China Origin Hubs -->
+  <g>
+    <circle cx="635" cy="195" r="14" fill="#D4A017" opacity="0.22"/>
+    <circle cx="635" cy="195" r="6" fill="#E8BD4A" stroke="#091310" stroke-width="2"/>
+    <rect x="528" y="138" width="194" height="42" rx="10" fill="#0D1210" fill-opacity="0.88" stroke="#D4A017" stroke-opacity="0.5"/>
+    <text x="544" y="156" fill="#E8BD4A" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1">ORIGINE CHINE</text>
+    <text x="544" y="172" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">Guangzhou • Yiwu • Shenzhen</text>
+  </g>
+
+  <!-- Dakar Destination Hub -->
+  <g>
+    <circle cx="145" cy="272" r="16" fill="#0F6B4B" opacity="0.38"/>
+    <circle cx="145" cy="272" r="7" fill="#D4A017" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="46" y="196" width="212" height="44" rx="10" fill="#0D1210" fill-opacity="0.88" stroke="#1EA072" stroke-opacity="0.7"/>
+    <text x="62" y="214" fill="#7CE0B9" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1">DESTINATION SÉNÉGAL</text>
+    <text x="62" y="231" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">Dakar • Ouest Foire &amp; PA U17</text>
+  </g>
+
+  <!-- Cargo Jet climbing along corridor -->
+  <g transform="translate(390, 146) rotate(-16)">
+    <ellipse cx="-18" cy="14" rx="46" ry="8" fill="#000000" opacity="0.28"/>
+    <path d="M-42 0 L10 -8 L46 -3 C52 -1.8 52 1.8 46 3 L10 8 Z" fill="#E8BD4A"/>
+    <path d="M-4 -6 L-28 -34 L-14 -34 L12 -5 Z" fill="#D4A017"/>
+    <path d="M-4 6 L-28 32 L-14 32 L12 5 Z" fill="#D4A017"/>
+    <path d="M-32 -2 L-44 -16 L-34 -16 L-24 -2 Z" fill="#B5850F"/>
+    <path d="M28 -2 L35 -2 L38 0 L35 2 L28 2 Z" fill="#0D1210"/>
+  </g>
+
+  <!-- Ocean & Modern Container Vessel Foreground -->
+  <path d="M0 430 Q 200 405 400 430 T 800 430 L 800 600 L 0 600 Z" fill="url(#oceanGrad)"/>
+  <path d="M0 448 Q 160 432 320 448 T 640 448 T 800 442" fill="none" stroke="#1EA072" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Container Vessel -->
+  <g transform="translate(230, 326)">
+    <!-- Bridge -->
+    <path d="M36 96 L36 38 L66 38 L66 56 L78 56 L78 96 Z" fill="#FFFFFF"/>
+    <rect x="44" y="45" width="16" height="7" rx="1" fill="#0D1210"/>
+    <rect x="44" y="59" width="16" height="5" rx="1" fill="#0F6B4B"/>
+    <rect x="44" y="70" width="16" height="5" rx="1" fill="#0F6B4B"/>
+    <path d="M50 22 L50 38 M44 28 L56 28" stroke="#D4A017" stroke-width="2.5" stroke-linecap="round"/>
+
+    <!-- Stacked Containers in Emerald, Gold & Crisp White -->
+    <g stroke="#0D1210" stroke-width="1">
+      <!-- Bottom row -->
+      <rect x="92" y="76" width="44" height="20" rx="2" fill="#0F6B4B"/>
+      <rect x="138" y="76" width="44" height="20" rx="2" fill="#D4A017"/>
+      <rect x="184" y="76" width="44" height="20" rx="2" fill="#0A4D36"/>
+      <rect x="230" y="76" width="44" height="20" rx="2" fill="#178760"/>
+      <rect x="276" y="76" width="44" height="20" rx="2" fill="#FFFFFF"/>
+      <!-- Middle row -->
+      <rect x="108" y="55" width="44" height="20" rx="2" fill="#FFFFFF"/>
+      <rect x="154" y="55" width="44" height="20" rx="2" fill="#0F6B4B"/>
+      <rect x="200" y="55" width="44" height="20" rx="2" fill="#D4A017"/>
+      <rect x="246" y="55" width="44" height="20" rx="2" fill="#0A4D36"/>
+      <!-- Top row -->
+      <rect x="132" y="34" width="44" height="20" rx="2" fill="#D4A017"/>
+      <rect x="178" y="34" width="44" height="20" rx="2" fill="#178760"/>
+      <rect x="224" y="34" width="44" height="20" rx="2" fill="#FFFFFF"/>
+    </g>
+
+    <!-- Vessel Hull -->
+    <path d="M12 96 L362 96 L336 130 L32 130 Z" fill="#0D1210" stroke="#1EA072" stroke-width="1.5"/>
+    <path d="M22 114 L348 114" stroke="#D4A017" stroke-width="3"/>
+    <path d="M32 130 L336 130 L328 138 L40 138 Z" fill="#0F6B4B"/>
+  </g>
+
+  <!-- Floating Status Chips (bottom right) -->
+  <g transform="translate(532, 434)">
+    <rect width="224" height="72" rx="14" fill="#0D1210" fill-opacity="0.9" stroke="#D4A017" stroke-opacity="0.55"/>
+    <circle cx="24" cy="24" r="6" fill="#D4A017"/>
+    <text x="40" y="28" fill="#FFFFFF" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="700">Express • Aérien • Maritime</text>
+    <text x="20" y="52" fill="#9FDCC4" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500">Paiement CFA / RMB &amp; Dédouanement</text>
+  </g>
+</svg>

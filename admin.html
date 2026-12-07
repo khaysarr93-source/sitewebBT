@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Équipe &amp; Gestion — BARAKA TRANSIT</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="./assets/images/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="section-surface">
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand-link" aria-label="BARAKA TRANSIT - Retour au site">
+        <img src="./assets/images/logo.svg" alt="BARAKA TRANSIT" class="brand-logo" />
+      </a>
+      <div class="nav-actions">
+        <span id="adminBackendBadge" class="eyebrow" style="margin-bottom:0;">Mode : Détection...</span>
+        <a href="./index.html" class="btn btn-outline btn-sm">Voir le site public</a>
+        <button type="button" id="adminLogoutBtn" class="btn btn-danger btn-sm" hidden>Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section-sm">
+    <div class="container">
+      <!-- Vue Connexion -->
+      <section id="adminLoginSection" class="admin-login-wrap">
+        <div class="card">
+          <div style="text-align:center;margin-bottom:18px;">
+            <img src="./assets/images/logo-officiel.svg" alt="Logo officiel BARAKA TRANSIT" style="max-width:210px;margin:0 auto;" />
+          </div>
+          <span class="eyebrow eyebrow-gold">Back-Office BARAKA TRANSIT</span>
+          <h1 style="font-size:1.75rem;margin-bottom:8px;">Connexion Espace Équipe</h1>
+          <p style="margin-bottom:20px;">Gérez vos colis Chine–Sénégal, vos demandes de devis clients et vos tarifs en direct.</p>
+
+          <form id="adminLoginForm" class="form-grid">
+            <div class="field">
+              <label for="adminEmail">Adresse e-mail administrateur</label>
+              <input type="email" id="adminEmail" value="admin@barakatransit.com" required />
+            </div>
+            <div class="field">
+              <label for="adminPassword">Mot de passe</label>
+              <input type="password" id="adminPassword" placeholder="Votre mot de passe" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+          </form>
+
+          <div id="adminLoginError" style="margin-top:14px;" hidden></div>
+        </div>
+      </section>
+
+      <!-- Vue Tableau de bord -->
+      <section id="adminDashboardSection" hidden>
+        <div class="admin-topbar">
+          <div>
+            <span class="eyebrow">Administration</span>
+            <h1 style="font-size:1.85rem;margin-bottom:4px;">Tableau de bord BARAKA TRANSIT</h1>
+            <p style="margin-bottom:0;">Connecté en tant que <strong id="adminEmailDisplay">admin@barakatransit.com</strong></p>
+          </div>
+          <button type="button" id="refreshAdminBtn" class="btn btn-outline btn-sm">Actualiser les données</button>
+        </div>
+
+        <div id="adminToast" style="margin-bottom:18px;" hidden></div>
+
+        <!-- Onglets -->
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab active" data-admin-tab="overview">Vue d'ensemble</button>
+          <button type="button" class="admin-tab" data-admin-tab="shipments">Gestion des colis</button>
+          <button type="button" class="admin-tab" data-admin-tab="inquiries">Demandes clients</button>
+          <button type="button" class="admin-tab" data-admin-tab="settings">Paramètres &amp; Tarifs</button>
+        </div>
+
+        <!-- Tab 1 : Vue d'ensemble -->
+        <div data-admin-panel="overview">
+          <div class="grid-4" style="margin-bottom:28px;">
+            <div class="kpi-card"><span>Colis enregistrés</span><strong id="kpiTotalShipments">0</strong></div>
+            <div class="kpi-card"><span>En cours d'acheminement</span><strong id="kpiInTransit">0</strong></div>
+            <div class="kpi-card"><span>Disponibles PA Unité 17</span><strong id="kpiReady">0</strong></div>
+            <div class="kpi-card"><span>Demandes à traiter</span><strong id="kpiInquiries">0</strong></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Derniers colis suivis</h3>
+              <div id="overviewShipmentsList"></div>
+            </div>
+            <div class="card">
+              <h3>Dernières demandes clients</h3>
+              <div id="overviewInquiriesList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2 : Gestion des colis -->
+        <div data-admin-panel="shipments" hidden>
+          <div class="card" style="margin-bottom:24px;">
+            <h2 style="font-size:1.25rem;margin-bottom:14px;">Enregistrer un nouveau colis</h2>
+            <form id="createShipmentForm" class="form-grid">
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="newCode">Code (laisser vide = auto)</label>
+                  <input type="text" id="newCode" placeholder="Ex : BRK-2026-005" />
+                </div>
+                <div class="field">
+                  <label for="newClient">Nom du client *</label>
+                  <input type="text" id="newClient" placeholder="Nom ou boutique" required />
+                </div>
+                <div class="field">
+                  <label for="newPhone">WhatsApp client (221...)</label>
+                  <input type="text" id="newPhone" placeholder="221770000000" />
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="newOrigin">Origine Chine</label>
+                  <select id="newOrigin">
+                    <option value="Guangzhou, Chine">Guangzhou, Chine</option>
+                    <option value="Yiwu, Chine">Yiwu, Chine</option>
+                    <option value="Shenzhen, Chine">Shenzhen, Chine</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="newMode">Mode de transport</label>
+                  <select id="newMode">
+                    <option value="Fret Express Chine–Sénégal">Fret Express Chine–Sénégal</option>
+                    <option value="Fret Aérien Chine–Sénégal">Fret Aérien Chine–Sénégal</option>
+                    <option value="Fret Maritime Chine–Sénégal">Fret Maritime Chine–Sénégal</option>
+                    <option value="Achat 1688 + Fret Aérien">Achat 1688 + Fret Aérien</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="newWeight">Poids / Volume</label>
+                  <input type="text" id="newWeight" placeholder="Ex : 18 kg (2 colis)" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="newEta">Prévision / Délai (ETA)</label>
+                  <input type="text" id="newEta" placeholder="Ex : Arrivée estimée sous 7 jours" />
+                </div>
+                <div class="field" style="display:flex;align-items:flex-end;">
+                  <button type="submit" class="btn btn-primary btn-block">Créer le dossier colis</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+              <h2 style="font-size:1.25rem;margin-bottom:0;">Liste des colis</h2>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                <input type="search" id="shipmentSearchInput" placeholder="Filtrer par code ou client..." style="padding:9px 14px;border-radius:8px;border:1.5px solid var(--border);min-width:220px;" />
+                <button type="button" id="exportShipmentsCsvBtn" class="btn btn-outline btn-sm">Exporter CSV (Colis)</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Client &amp; Origine</th>
+                    <th>Mode &amp; Poids</th>
+                    <th>Étape / Statut</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="shipmentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3 : Demandes clients -->
+        <div data-admin-panel="inquiries" hidden>
+          <div class="card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+              <h2 style="font-size:1.25rem;margin-bottom:0;">Demandes &amp; devis reçus depuis le site</h2>
+              <button type="button" id="exportInquiriesCsvBtn" class="btn btn-outline btn-sm">Exporter CSV (Demandes)</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Référence</th>
+                    <th>Client</th>
+                    <th>Service &amp; Message</th>
+                    <th>Statut</th>
+                    <th>Réponse</th>
+                  </tr>
+                </thead>
+                <tbody id="inquiriesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4 : Paramètres & Tarifs -->
+        <div data-admin-panel="settings" hidden>
+          <div class="card" style="max-width:760px;">
+            <h2 style="font-size:1.25rem;margin-bottom:8px;">Paramètres publics &amp; Tarifs en direct</h2>
+            <p style="margin-bottom:20px;">Les modifications enregistrées ici mettent automatiquement à jour le site public (page Accueil, À propos, grille Nos tarifs, simulateur et convertisseur RMB).</p>
+            <form id="settingsForm" class="form-grid">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="setFoundedYear">Année / Date de création</label>
+                  <input type="text" id="setFoundedYear" required />
+                </div>
+                <div class="field">
+                  <label for="setRmbRate">Taux fournisseur (1 RMB en FCFA)</label>
+                  <input type="number" id="setRmbRate" min="1" step="0.5" required />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="setExpress">Fret Express (FCFA / kg)</label>
+                  <input type="number" id="setExpress" min="100" step="100" required />
+                </div>
+                <div class="field">
+                  <label for="setAerien">Fret Aérien standard (FCFA / kg)</label>
+                  <input type="number" id="setAerien" min="100" step="100" required />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="setSpecial">Supplément batteries / liquides (FCFA / kg)</label>
+                  <input type="number" id="setSpecial" min="0" step="100" required />
+                </div>
+                <div class="field">
+                  <label for="setMaritime">Fret Maritime LCL (FCFA / CBM)</label>
+                  <input type="number" id="setMaritime" min="1000" step="1000" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Enregistrer les paramètres</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modale d'édition complète d'un colis -->
+  <div class="admin-modal-backdrop" id="editShipmentModal" hidden role="dialog" aria-modal="true" aria-labelledby="editShipmentTitle">
+    <div class="admin-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+        <h2 id="editShipmentTitle" style="font-size:1.3rem;margin-bottom:0;">Modifier le colis <span id="editCodeBadge"></span></h2>
+        <button type="button" id="closeEditModalBtn" class="btn btn-outline btn-sm">Fermer</button>
+      </div>
+
+      <form id="editShipmentForm" class="form-grid">
+        <input type="hidden" id="editCode" />
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editClient">Nom du client *</label>
+            <input type="text" id="editClient" required />
+          </div>
+          <div class="field">
+            <label for="editPhone">WhatsApp client</label>
+            <input type="text" id="editPhone" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editOrigin">Origine Chine</label>
+            <input type="text" id="editOrigin" required />
+          </div>
+          <div class="field">
+            <label for="editMode">Mode de transport</label>
+            <input type="text" id="editMode" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editWeight">Poids / Volume</label>
+            <input type="text" id="editWeight" />
+          </div>
+          <div class="field">
+            <label for="editEta">Prévision / Délai (ETA)</label>
+            <input type="text" id="editEta" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editStepIndex">Étape actuelle (1 à 6)</label>
+            <select id="editStepIndex">
+              <option value="0">1 / 6 — Commande vérifiée &amp; paiement RMB</option>
+              <option value="1">2 / 6 — Réception &amp; contrôle entrepôt Chine</option>
+              <option value="2">3 / 6 — Expédition internationale en cours</option>
+              <option value="3">4 / 6 — Acheminement &amp; pré-dédouanement</option>
+              <option value="4">5 / 6 — Arrivée Dakar &amp; dédouanement</option>
+              <option value="5">6 / 6 — Disponible dépôt Parcelles Assainies U17</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editStatus">Libellé du statut</label>
+            <input type="text" id="editStatus" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="editStepDetail">Note de suivi pour l'étape en cours (optionnel)</label>
+          <textarea id="editStepDetail" rows="2" placeholder="Ex : Pesée confirmée à 18,5 kg, départ vol cargo vendredi."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" id="cancelEditModalBtn" class="btn btn-outline">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/config.js"></script>
+  <script type="module" src="./js/firebase-client.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/admin.js"></script>
+</body>
+</html>

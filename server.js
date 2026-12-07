@@ -1,0 +1,469 @@
+/**
+ * BARAKA TRANSIT — Serveur HTTP statique + API REST & Back-Office
+ * Exécution : node server.js (port 3000 par défaut ou PORT=xxxx)
+ */
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const store = require("./data/store");
+
+const ROOT = __dirname;
+const PORT = parseInt(process.env.PORT || "3000", 10);
+const MAX_BODY_BYTES = 256 * 1024;
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".ico": "image/x-icon"
+};
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function parseJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error("BODY_TOO_LARGE"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (chunks.length === 0) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      } catch {
+        reject(new Error("INVALID_JSON"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function requireAdmin(req, res) {
+  const authHeader = req.headers.authorization || "";
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader);
+  if (!match) {
+    sendJson(res, 401, { error: "Authentification requise." });
+    return null;
+  }
+  const payload = store.verifyToken(match[1].trim());
+  if (!payload) {
+    sendJson(res, 401, { error: "Session expirée ou invalide." });
+    return null;
+  }
+  return payload;
+}
+
+function formatShortFrenchDate() {
+  return new Date().toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+}
+
+async function handleApi(req, res, urlPath) {
+  const method = req.method || "GET";
+
+  // 1. Santé & Configuration publique
+  if (method === "GET" && urlPath === "/api/health") {
+    return sendJson(res, 200, { ok: true, service: "BARAKA TRANSIT" });
+  }
+
+  if (method === "GET" && urlPath === "/api/settings") {
+    const db = store.readDb();
+    return sendJson(res, 200, { settings: db.settings });
+  }
+
+  // 2. Suivi public de colis
+  if (method === "GET" && urlPath.startsWith("/api/tracking/")) {
+    const code = decodeURIComponent(urlPath.slice("/api/tracking/".length)).trim().toUpperCase();
+    if (!code) {
+      return sendJson(res, 400, { error: "Code de suivi requis." });
+    }
+    const db = store.readDb();
+    const shipment = (db.shipments || []).find((s) => String(s.code).toUpperCase() === code);
+    if (!shipment) {
+      return sendJson(res, 404, { error: "Colis introuvable", code });
+    }
+    return sendJson(res, 200, { shipment });
+  }
+
+  // 3. Soumission d'une demande de devis / contact
+  if (method === "POST" && urlPath === "/api/inquiries") {
+    let body;
+    try {
+      body = await parseJsonBody(req);
+    } catch (err) {
+      return sendJson(res, err.message === "BODY_TOO_LARGE" ? 413 : 400, {
+        error: "Corps de requête JSON invalide."
+      });
+    }
+
+    const name = String(body.name || "").trim();
+    const phone = String(body.phone || "").trim();
+    const email = String(body.email || "").trim();
+    const service = String(body.service || "Demande générale").trim();
+    const message = String(body.message || "").trim();
+
+    if (!name || !phone || !message) {
+      return sendJson(res, 400, {
+        error: "Les champs nom, téléphone et message sont obligatoires."
+      });
+    }
+
+    const db = store.readDb();
+    db.inquiries = db.inquiries || [];
+    const nextNum = 1001 + db.inquiries.length;
+    const inquiry = {
+      id: `DEM-${nextNum}`,
+      name,
+      phone,
+      email,
+      service,
+      message,
+      status: "Nouveau",
+      createdAt: new Date().toISOString()
+    };
+    db.inquiries.unshift(inquiry);
+    store.writeDb(db);
+    return sendJson(res, 201, { inquiry });
+  }
+
+  // 4. Authentification Admin
+  if (method === "POST" && urlPath === "/api/auth/login") {
+    let body;
+    try {
+      body = await parseJsonBody(req);
+    } catch {
+      return sendJson(res, 400, { error: "Corps JSON invalide." });
+    }
+
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    const db = store.readDb();
+
+    if (
+      !db.admin ||
+      email !== String(db.admin.email).toLowerCase() ||
+      !store.verifyPassword(password, db.admin.passwordSalt, db.admin.passwordHash)
+    ) {
+      return sendJson(res, 401, { error: "Identifiants incorrects." });
+    }
+
+    const token = store.createToken(db.admin.email);
+    return sendJson(res, 200, { token, email: db.admin.email });
+  }
+
+  // 5. Routes Admin protégées
+  if (urlPath.startsWith("/api/admin/")) {
+    const adminUser = requireAdmin(req, res);
+    if (!adminUser) return;
+
+    const db = store.readDb();
+
+    if (method === "GET" && urlPath === "/api/admin/overview") {
+      const shipments = db.shipments || [];
+      const inquiries = db.inquiries || [];
+      const stats = {
+        totalShipments: shipments.length,
+        inTransitShipments: shipments.filter((s) => s.statusTone !== "done").length,
+        readyShipments: shipments.filter((s) => s.statusTone === "done").length,
+        pendingInquiries: inquiries.filter((i) => i.status !== "Traité").length
+      };
+      return sendJson(res, 200, {
+        stats,
+        settings: db.settings,
+        shipments,
+        inquiries
+      });
+    }
+
+    if (method === "GET" && urlPath === "/api/admin/shipments") {
+      return sendJson(res, 200, { shipments: db.shipments || [] });
+    }
+
+    if (method === "POST" && urlPath === "/api/admin/shipments") {
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { error: "Corps JSON invalide." });
+      }
+
+      const client = String(body.client || "").trim();
+      if (!client) {
+        return sendJson(res, 400, { error: "Le nom du client est requis." });
+      }
+
+      db.shipments = db.shipments || [];
+      const code = body.code
+        ? String(body.code).trim().toUpperCase()
+        : store.generateTrackingCode(db.shipments);
+
+      if (db.shipments.some((s) => String(s.code).toUpperCase() === code)) {
+        return sendJson(res, 409, { error: `Le code ${code} existe déjà.` });
+      }
+
+      const origin = String(body.origin || "Guangzhou, Chine").trim();
+      const mode = String(body.mode || "Fret Aérien Chine–Sénégal").trim();
+      const stepIndex = Math.min(5, Math.max(0, parseInt(body.currentStepIndex ?? 0, 10) || 0));
+      const steps = store.buildDefaultSteps(origin, mode);
+      steps[0].date = formatShortFrenchDate();
+
+      const shipment = {
+        code,
+        client,
+        clientPhone: String(body.clientPhone || "221789235126").replace(/\s+/g, ""),
+        origin,
+        destination: String(body.destination || "Dépôt Parcelles Assainies Unité 17, Dakar").trim(),
+        mode,
+        weightOrVolume: String(body.weightOrVolume || "À peser").trim(),
+        eta: String(body.eta || "En cours de planification").trim(),
+        status: String(body.status || steps[stepIndex].title).trim(),
+        statusTone: stepIndex >= 5 ? "done" : "active",
+        currentStepIndex: stepIndex,
+        updatedAt: new Date().toISOString(),
+        steps
+      };
+
+      db.shipments.unshift(shipment);
+      store.writeDb(db);
+      return sendJson(res, 201, { shipment });
+    }
+
+    if (urlPath.startsWith("/api/admin/shipments/")) {
+      const code = decodeURIComponent(urlPath.slice("/api/admin/shipments/".length))
+        .trim()
+        .toUpperCase();
+      db.shipments = db.shipments || [];
+      const idx = db.shipments.findIndex((s) => String(s.code).toUpperCase() === code);
+      if (idx === -1) {
+        return sendJson(res, 404, { error: "Colis introuvable." });
+      }
+
+      if (method === "PUT") {
+        let body;
+        try {
+          body = await parseJsonBody(req);
+        } catch {
+          return sendJson(res, 400, { error: "Corps JSON invalide." });
+        }
+
+        const target = db.shipments[idx];
+        if (body.client !== undefined) target.client = String(body.client).trim() || target.client;
+        if (body.clientPhone !== undefined) target.clientPhone = String(body.clientPhone).replace(/\s+/g, "");
+        if (body.origin !== undefined) target.origin = String(body.origin).trim();
+        if (body.destination !== undefined) target.destination = String(body.destination).trim();
+        if (body.mode !== undefined) target.mode = String(body.mode).trim();
+        if (body.weightOrVolume !== undefined) target.weightOrVolume = String(body.weightOrVolume).trim();
+        if (body.eta !== undefined) target.eta = String(body.eta).trim();
+
+        if (body.currentStepIndex !== undefined) {
+          const nextIndex = Math.min(5, Math.max(0, parseInt(body.currentStepIndex, 10) || 0));
+          target.currentStepIndex = nextIndex;
+          target.statusTone = nextIndex >= 5 ? "done" : "active";
+          if (target.steps && target.steps[nextIndex]) {
+            target.steps[nextIndex].date = String(body.stepDate || formatShortFrenchDate());
+            if (body.stepDetail) {
+              target.steps[nextIndex].detail = String(body.stepDetail).trim();
+            }
+            if (!body.status) {
+              target.status = nextIndex >= 5 ? "Disponible au dépôt" : target.steps[nextIndex].title;
+            }
+          }
+          if (nextIndex >= 5 && !body.eta) {
+            target.eta = "Disponible dès maintenant";
+          }
+        }
+
+        if (body.status !== undefined) target.status = String(body.status).trim();
+        if (body.statusTone === "done" || body.statusTone === "active") {
+          target.statusTone = body.statusTone;
+        }
+
+        target.updatedAt = new Date().toISOString();
+        store.writeDb(db);
+        return sendJson(res, 200, { shipment: target });
+      }
+
+      if (method === "DELETE") {
+        const removed = db.shipments.splice(idx, 1)[0];
+        store.writeDb(db);
+        return sendJson(res, 200, { deleted: removed.code });
+      }
+    }
+
+    if (method === "GET" && urlPath === "/api/admin/inquiries") {
+      return sendJson(res, 200, { inquiries: db.inquiries || [] });
+    }
+
+    if (method === "PATCH" && urlPath.startsWith("/api/admin/inquiries/")) {
+      const id = decodeURIComponent(urlPath.slice("/api/admin/inquiries/".length)).trim();
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { error: "Corps JSON invalide." });
+      }
+      const allowedStatuses = ["Nouveau", "En cours", "Traité"];
+      if (!allowedStatuses.includes(body.status)) {
+        return sendJson(res, 400, { error: "Statut invalide." });
+      }
+      db.inquiries = db.inquiries || [];
+      const inquiry = db.inquiries.find((i) => i.id === id);
+      if (!inquiry) {
+        return sendJson(res, 404, { error: "Demande introuvable." });
+      }
+      inquiry.status = body.status;
+      store.writeDb(db);
+      return sendJson(res, 200, { inquiry });
+    }
+
+    if (method === "PUT" && urlPath === "/api/admin/settings") {
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { error: "Corps JSON invalide." });
+      }
+
+      const foundedYear = String(body.foundedYear || db.settings.foundedYear).trim();
+      const rmbRateFcfa = Number(body.rmbRateFcfa ?? db.settings.rmbRateFcfa);
+      const express = Number(body.rates?.express ?? db.settings.rates.express);
+      const aerien = Number(body.rates?.aerien ?? db.settings.rates.aerien);
+      const aerienSpecialSurcharge = Number(
+        body.rates?.aerienSpecialSurcharge ?? db.settings.rates.aerienSpecialSurcharge
+      );
+      const maritime = Number(body.rates?.maritime ?? db.settings.rates.maritime);
+
+      if (
+        !foundedYear ||
+        ![rmbRateFcfa, express, aerien, maritime].every((n) => Number.isFinite(n) && n > 0) ||
+        !Number.isFinite(aerienSpecialSurcharge) ||
+        aerienSpecialSurcharge < 0
+      ) {
+        return sendJson(res, 400, { error: "Valeurs tarifaires invalides." });
+      }
+
+      db.settings = {
+        foundedYear,
+        rmbRateFcfa,
+        rates: {
+          express,
+          aerien,
+          aerienSpecialSurcharge,
+          maritime
+        }
+      };
+      store.writeDb(db);
+      return sendJson(res, 200, { settings: db.settings });
+    }
+
+    return sendJson(res, 404, { error: "Point d'accès admin inconnu." });
+  }
+
+  return sendJson(res, 404, { error: "Route API introuvable." });
+}
+
+function serveStatic(req, res, urlPath) {
+  let safePath = path
+    .normalize(decodeURIComponent(urlPath))
+    .replace(/^([/\\])+/, "")
+    .replace(/^(\.\.[/\\])+/, "");
+  if (!safePath) {
+    safePath = "index.html";
+  }
+
+  let filePath = path.join(ROOT, safePath);
+  if (!filePath.startsWith(ROOT)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Accès refusé");
+    return;
+  }
+
+  const rel = path.relative(ROOT, filePath).replace(/\\/g, "/");
+  const blockedFiles = new Set([
+    "server.js",
+    "firebase.json",
+    ".firebaserc",
+    "firestore.rules",
+    "firestore.indexes.json",
+    "vercel.json",
+    ".vercelignore"
+  ]);
+  // Bloquer l'accès direct aux données serveur et fichiers de configuration sensibles
+  if (rel === "data" || rel.startsWith("data/") || blockedFiles.has(rel)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Accès refusé");
+    return;
+  }
+
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, "index.html");
+  }
+
+  fs.readFile(filePath, (err, content) => {
+    if (err) {
+      if (err.code === "ENOENT") {
+        const notFoundPage = path.join(ROOT, "404.html");
+        fs.readFile(notFoundPage, (err404, html404) => {
+          if (err404) {
+            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+            res.end("404 - Page introuvable");
+          } else {
+            res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(html404);
+          }
+        });
+        return;
+      }
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("500 - Erreur serveur");
+      return;
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+    res.end(content);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const urlPath = (req.url || "/").split("?")[0];
+  if (urlPath.startsWith("/api/")) {
+    handleApi(req, res, urlPath).catch((err) => {
+      console.error("API error:", err);
+      sendJson(res, 500, { error: "Erreur interne du serveur." });
+    });
+    return;
+  }
+  serveStatic(req, res, urlPath);
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`BARAKA TRANSIT disponible sur http://127.0.0.1:${PORT}`);
+});

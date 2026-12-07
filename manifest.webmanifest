@@ -1,0 +1,25 @@
+{
+  "name": "BARAKA TRANSIT — Transit & Import Chine–Sénégal",
+  "short_name": "Baraka Transit",
+  "description": "Achat en Chine (Alibaba, 1688), paiement fournisseurs (CFA, RMB, Alipay, WeChat Pay), fret express, aérien et maritime vers le Sénégal et suivi de colis.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0D1210",
+  "theme_color": "#0F6B4B",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./assets/images/logo-officiel.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/images/logo-officiel-hd.png",
+      "sizes": "1600x1120",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

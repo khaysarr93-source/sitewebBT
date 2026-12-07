@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" role="img" aria-label="Logo officiel BARAKA TRANSIT">
+  <defs>
+    <linearGradient id="officialGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F6B4B"/>
+      <stop offset="55%" stop-color="#0A543A"/>
+      <stop offset="100%" stop-color="#073D2A"/>
+    </linearGradient>
+    <linearGradient id="officialGold" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#BA8810"/>
+      <stop offset="50%" stop-color="#D4A017"/>
+      <stop offset="100%" stop-color="#ECC14B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Emblème officiel : Navire porte-conteneurs + Avion cargo sur arc doré -->
+  <g transform="translate(150, 48)">
+    <!-- Arc doré ascendant partant de derrière le pont -->
+    <path d="M225 322 C 308 184, 465 104, 682 70"
+          fill="none" stroke="url(#officialGold)" stroke-width="18" stroke-linecap="round"/>
+    <path d="M225 322 C 312 192, 468 116, 675 84"
+          fill="none" stroke="#F7D878" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+
+    <!-- Avion doré orienté vers le haut-droite -->
+    <g transform="translate(692, 68) rotate(-20)">
+      <!-- Fuselage -->
+      <path d="M-112 0 L12 -21 L92 -9 C110 -5 110 5 92 9 L12 21 Z" fill="url(#officialGold)"/>
+      <!-- Aile supérieure -->
+      <path d="M-18 -13 L-74 -92 L-38 -92 L24 -12 Z" fill="url(#officialGold)"/>
+      <!-- Aile inférieure -->
+      <path d="M-18 13 L-74 88 L-38 88 L24 12 Z" fill="url(#officialGold)"/>
+      <!-- Empennage arrière -->
+      <path d="M-84 -6 L-122 -48 L-96 -48 L-66 -6 Z" fill="url(#officialGold)"/>
+      <path d="M-88 6 L-114 34 L-94 34 L-72 6 Z" fill="url(#officialGold)"/>
+    </g>
+
+    <!-- Superstructure / passerelle du navire -->
+    <path d="M188 308 L188 214 L216 214 L216 176 L246 176 L246 214 L274 214 L274 308 Z"
+          fill="url(#officialGreen)"/>
+    <!-- Mât radar -->
+    <path d="M231 142 L231 178 M216 154 L246 154" stroke="#0A543A" stroke-width="7" stroke-linecap="round"/>
+    <!-- Fenêtres de passerelle -->
+    <rect x="202" y="232" width="56" height="14" rx="3" fill="#FFFFFF" opacity="0.9"/>
+    <rect x="202" y="258" width="44" height="10" rx="2" fill="#FFFFFF" opacity="0.45"/>
+
+    <!-- Conteneurs empilés avec séparations nettes -->
+    <g fill="url(#officialGreen)" stroke="#FFFFFF" stroke-width="4">
+      <!-- Rangée basse -->
+      <rect x="296" y="264" width="84" height="44" rx="4"/>
+      <rect x="384" y="264" width="84" height="44" rx="4"/>
+      <rect x="472" y="264" width="84" height="44" rx="4"/>
+      <rect x="560" y="264" width="84" height="44" rx="4"/>
+      <!-- Rangée médiane -->
+      <rect x="326" y="218" width="84" height="44" rx="4"/>
+      <rect x="414" y="218" width="84" height="44" rx="4"/>
+      <rect x="502" y="218" width="84" height="44" rx="4"/>
+      <!-- Rangée supérieure -->
+      <rect x="370" y="172" width="84" height="44" rx="4"/>
+      <rect x="458" y="172" width="84" height="44" rx="4"/>
+    </g>
+
+    <!-- Coque du navire avec proue élancée à droite -->
+    <path d="M132 314 L768 314 C744 354, 712 384, 676 398 L174 398 C154 374, 140 344, 132 314 Z"
+          fill="url(#officialGreen)"/>
+    <!-- Ligne de flottaison dorée -->
+    <path d="M158 366 L710 366" stroke="#D4A017" stroke-width="7" stroke-linecap="round"/>
+
+    <!-- Vagues stylisées -->
+    <path d="M114 422 Q 190 398, 266 422 T 418 422 T 570 422 T 722 422 T 786 418"
+          fill="none" stroke="#0F6B4B" stroke-width="11" stroke-linecap="round"/>
+    <path d="M156 454 Q 232 434, 308 454 T 460 454 T 612 454 T 744 450"
+          fill="none" stroke="#0F6B4B" stroke-width="8" stroke-linecap="round" opacity="0.72"/>
+  </g>
+
+  <!-- Typographie officielle BARAKA TRANSIT -->
+  <g transform="translate(600, 646)">
+    <text x="0" y="0" text-anchor="middle"
+          font-family="Georgia, 'Times New Roman', serif"
+          font-size="146" font-weight="700" letter-spacing="18" fill="#0A4D36">BARAKA</text>
+
+    <rect x="-428" y="70" width="224" height="7" rx="3.5" fill="#D4A017"/>
+    <text x="0" y="92" text-anchor="middle"
+          font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+          font-size="56" font-weight="800" letter-spacing="22" fill="#D4A017">TRANSIT</text>
+    <rect x="190" y="70" width="224" height="7" rx="3.5" fill="#D4A017"/>
+  </g>
+</svg>

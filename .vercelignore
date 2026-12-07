@@ -1,0 +1,9 @@
+server.js
+data/
+firebase.json
+.firebaserc
+firestore.rules
+firestore.indexes.json
+README.md
+.git
+node_modules

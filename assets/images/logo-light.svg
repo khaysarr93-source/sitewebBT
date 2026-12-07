@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80" role="img" aria-label="BARAKA TRANSIT">
+  <defs>
+    <linearGradient id="btlGold" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D4A017"/>
+      <stop offset="100%" stop-color="#F2CC63"/>
+    </linearGradient>
+    <linearGradient id="btlGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A976D"/>
+      <stop offset="100%" stop-color="#0F6B4B"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(4, 4)">
+    <path d="M22 44 C 34 24, 54 14, 78 10" fill="none" stroke="url(#btlGold)" stroke-width="2.8" stroke-linecap="round"/>
+    <g transform="translate(80, 10) rotate(-20)">
+      <path d="M-15 0 L2 -3.2 L12 -1.2 C14.5 -0.7 14.5 0.7 12 1.2 L2 3.2 Z" fill="url(#btlGold)"/>
+      <path d="M-3 -2 L-10 -12 L-5 -12 L3 -2 Z" fill="url(#btlGold)"/>
+      <path d="M-3 2 L-10 11.5 L-5 11.5 L3 2 Z" fill="url(#btlGold)"/>
+      <path d="M-11 -1 L-16 -6 L-12.5 -6 L-8.5 -1 Z" fill="url(#btlGold)"/>
+    </g>
+
+    <path d="M16 42 L16 29 L20 29 L20 24 L24 24 L24 29 L28 29 L28 42 Z" fill="url(#btlGreen)"/>
+    <path d="M22 19 L22 24 M20 21 L24 21" stroke="#1A976D" stroke-width="1.2" stroke-linecap="round"/>
+    <rect x="18" y="31.5" width="7.5" height="2.2" rx="0.5" fill="#FFFFFF" opacity="0.9"/>
+
+    <g fill="url(#btlGreen)" stroke="#0D1210" stroke-width="0.7">
+      <rect x="31" y="36" width="11" height="5.8" rx="0.7"/>
+      <rect x="42.5" y="36" width="11" height="5.8" rx="0.7"/>
+      <rect x="54" y="36" width="11" height="5.8" rx="0.7"/>
+      <rect x="35" y="29.8" width="11" height="5.8" rx="0.7"/>
+      <rect x="46.5" y="29.8" width="11" height="5.8" rx="0.7"/>
+      <rect x="40.5" y="23.6" width="11" height="5.8" rx="0.7"/>
+    </g>
+
+    <path d="M9 43 L83 43 C80 48, 76 52, 71 54 L15 54 C12 50, 10 47, 9 43 Z" fill="url(#btlGreen)"/>
+    <path d="M13 49.5 L75 49.5" stroke="#E8BD4A" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M7 58.5 Q 17 55, 27 58.5 T 47 58.5 T 67 58.5 T 85 58" fill="none" stroke="#1A976D" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M13 63 Q 23 60, 33 63 T 53 63 T 73 63 T 81 62.5" fill="none" stroke="#1A976D" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <g transform="translate(104, 0)">
+    <text x="0" y="42" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="2.6" fill="#FFFFFF">BARAKA</text>
+    <rect x="2" y="56" width="46" height="2" rx="1" fill="#E8BD4A"/>
+    <text x="122" y="61" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="5.5" fill="#E8BD4A">TRANSIT</text>
+    <rect x="196" y="56" width="46" height="2" rx="1" fill="#E8BD4A"/>
+  </g>
+</svg>

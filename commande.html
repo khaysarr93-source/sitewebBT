@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bon de commande Alibaba &amp; 1688 — BARAKA TRANSIT</title>
+  <meta name="description" content="Préparez votre bon de commande multi-articles Alibaba et 1688 avec conversion automatique RMB / FCFA et envoi direct à l'équipe BARAKA TRANSIT." />
+  <meta name="theme-color" content="#0F6B4B" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_SN" />
+  <meta property="og:site_name" content="BARAKA TRANSIT" />
+  <meta property="og:title" content="Bon de commande Alibaba & 1688 — BARAKA TRANSIT" />
+  <meta property="og:description" content="Listez vos articles Chine (Alibaba, 1688), obtenez le total RMB et FCFA et transmettez votre commande à Dakar." />
+  <meta property="og:image" content="./assets/images/logo-officiel-hd.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/images/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div class="top-strip-items">
+        <span class="top-strip-item">Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17</span>
+        <span class="top-strip-item"><a href="tel:+221789235126">78 923 51 26</a> / <a href="tel:+221701166689">70 116 66 89</a></span>
+      </div>
+      <div class="top-strip-items">
+        <a class="top-strip-item" href="mailto:contact@barakatransit.com">contact@barakatransit.com</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand-link" aria-label="BARAKA TRANSIT - Accueil">
+        <img src="./assets/images/logo.svg" alt="BARAKA TRANSIT" class="brand-logo" />
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
+        <a href="./index.html" class="nav-link">Accueil</a>
+        <a href="./services.html" class="nav-link active">Nos services</a>
+        <a href="./tarifs.html" class="nav-link">Nos tarifs</a>
+        <a href="./suivi.html" class="nav-link">Suivi de colis</a>
+        <a href="./apropos.html" class="nav-link">À propos</a>
+        <a href="./contact.html" class="nav-link">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="#" class="btn btn-primary btn-sm" data-wa-message="Bonjour BARAKA TRANSIT, je prépare un bon de commande Alibaba / 1688.">WhatsApp</a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navLinks">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="./index.html">Accueil</a><span>/</span><a href="./services.html">Nos services</a><span>/</span><span>Bon de commande Chine</span></div>
+        <h1>Bon de commande Alibaba &amp; 1688</h1>
+        <p>Ajoutez vos liens produits chinois, précisez vos quantités et variantes, et obtenez instantanément l'estimation en RMB et en FCFA avant envoi à notre bureau d'Ouest Foire.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <form id="purchaseOrderForm" class="order-layout" novalidate>
+          <!-- Liste des articles -->
+          <div style="display:grid;gap:24px;">
+            <div class="card">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
+                <div>
+                  <span class="eyebrow" style="margin-bottom:6px;">Étape 1 • Articles Chine</span>
+                  <h2 style="font-size:1.35rem;margin-bottom:0;">Liste de vos produits à acheter</h2>
+                </div>
+                <button type="button" id="addOrderItemBtn" class="btn btn-outline btn-sm no-print">+ Ajouter un article</button>
+              </div>
+
+              <div id="orderItemsContainer" class="order-items-list"></div>
+            </div>
+
+            <!-- Coordonnées client & options logistiques -->
+            <div class="card">
+              <span class="eyebrow eyebrow-gold" style="margin-bottom:8px;">Étape 2 • Vos coordonnées &amp; expédition</span>
+              <h2 style="font-size:1.35rem;margin-bottom:18px;">Informations de commande</h2>
+
+              <div class="form-grid">
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="orderClientName">Nom complet / Boutique *</label>
+                    <input type="text" id="orderClientName" placeholder="Ex : Fatou Sarr / Boutique Plateau" required />
+                  </div>
+                  <div class="field">
+                    <label for="orderClientPhone">Téléphone / WhatsApp *</label>
+                    <input type="tel" id="orderClientPhone" placeholder="Ex : 77 000 00 00" required />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="orderShippingMode">Mode de transport souhaité</label>
+                    <select id="orderShippingMode">
+                      <option value="Fret Aérien (7 à 10 jours)">Fret Aérien (7 à 10 jours)</option>
+                      <option value="Fret Express (3 à 5 jours)">Fret Express (3 à 5 jours)</option>
+                      <option value="Fret Maritime (35 à 45 jours)">Fret Maritime (35 à 45 jours)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="orderDeliveryMode">Réception à Dakar</label>
+                    <select id="orderDeliveryMode">
+                      <option value="Retrait au dépôt Parcelles Assainies Unité 17">Retrait au dépôt Parcelles Assainies Unité 17</option>
+                      <option value="Livraison à domicile / boutique à Dakar">Livraison à domicile / boutique à Dakar</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="orderNotes">Instructions complémentaires (optionnel)</label>
+                  <textarea id="orderNotes" rows="3" placeholder="Ex : Vérifier la qualité avant expédition, regrouper tous les fournisseurs dans un même carton..."></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Récapitulatif -->
+          <aside class="order-summary-pane">
+            <div class="calc-result-pane" style="border-radius:var(--radius-lg);">
+              <div>
+                <span class="eyebrow eyebrow-dark">Récapitulatif estimatif</span>
+                <div class="calc-total" id="orderTotalFcfa">0 FCFA</div>
+                <p style="color:rgba(255,255,255,0.8);font-size:0.9rem;margin-bottom:0;">
+                  Total marchandises hors frais de transport Chine–Sénégal et livraison locale Chine éventuelle.
+                </p>
+
+                <div class="calc-breakdown">
+                  <div class="calc-breakdown-row"><span>Lignes produits</span><strong id="orderLineCount">1</strong></div>
+                  <div class="calc-breakdown-row"><span>Quantité totale</span><strong id="orderTotalQty">1 unité</strong></div>
+                  <div class="calc-breakdown-row"><span>Total fournisseurs</span><strong id="orderTotalRmb">0,00 RMB</strong></div>
+                  <div class="calc-breakdown-row"><span>Taux appliqué</span><strong>1 RMB = <span data-rmb-rate>90</span> FCFA</strong></div>
+                </div>
+              </div>
+
+              <div style="display:grid;gap:10px;" class="no-print">
+                <button type="submit" class="btn btn-gold btn-block">Enregistrer &amp; préparer l'envoi</button>
+                <button type="button" id="printOrderBtn" class="btn btn-outline-light btn-block">Imprimer ce bon</button>
+              </div>
+            </div>
+
+            <div id="orderFeedback" style="margin-top:18px;" hidden aria-live="polite"></div>
+          </aside>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="./assets/images/logo-light.svg" alt="BARAKA TRANSIT" class="brand-logo" style="margin-bottom:16px;" />
+          <p style="color:rgba(255,255,255,0.74);font-size:0.93rem;">Transit, transport et accompagnement à l'importation depuis la Chine vers le Sénégal.</p>
+        </div>
+        <div>
+          <div class="footer-title">Navigation</div>
+          <ul class="footer-links">
+            <li><a href="./index.html">Accueil</a></li>
+            <li><a href="./services.html">Nos services</a></li>
+            <li><a href="./commande.html">Bon de commande Chine</a></li>
+            <li><a href="./tarifs.html">Nos tarifs</a></li>
+            <li><a href="./suivi.html">Suivi de colis</a></li>
+            <li><a href="./apropos.html">À propos</a></li>
+            <li><a href="./contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-title">Nos adresses à Dakar</div>
+          <div class="footer-contact-list">
+            <div class="footer-contact-item"><span><strong>Bureau :</strong> Ouest Foire, Dakar</span></div>
+            <div class="footer-contact-item"><span><strong>Dépôt :</strong> Parcelles Assainies Unité 17, Dakar</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="footer-title">Contact direct</div>
+          <div class="footer-contact-list">
+            <div class="footer-contact-item"><span><a href="tel:+221789235126">78 923 51 26</a> / <a href="tel:+221701166689">70 116 66 89</a></span></div>
+            <div class="footer-contact-item"><a href="mailto:contact@barakatransit.com">contact@barakatransit.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="currentYear">2026</span> BARAKA TRANSIT — Tous droits réservés.</span>
+        <span>Chine ↔ Sénégal • Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17 • <a href="./admin.html" style="color:var(--gold-light);font-weight:600;">Espace équipe</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <a href="#" class="whatsapp-float" aria-label="Discuter sur WhatsApp" data-wa-message="Bonjour BARAKA TRANSIT, j'ai besoin d'aide pour mon bon de commande Alibaba / 1688.">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.11.55 4.17 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.19-1.24-6.19-3.51-8.41z"/></svg>
+    <span>WhatsApp Direct</span>
+  </a>
+
+  <script src="./js/config.js"></script>
+  <script type="module" src="./js/firebase-client.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/order.js"></script>
+</body>
+</html>

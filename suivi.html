@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suivi de colis — BARAKA TRANSIT (Chine–Sénégal)</title>
+  <meta name="description" content="Suivez l'avancement de vos commandes et colis expédiés depuis la Chine vers le Sénégal avec BARAKA TRANSIT." />
+  <meta name="theme-color" content="#0F6B4B" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_SN" />
+  <meta property="og:site_name" content="BARAKA TRANSIT" />
+  <meta property="og:title" content="Suivi de colis — BARAKA TRANSIT (Chine–Sénégal)" />
+  <meta property="og:description" content="Suivez en direct l'acheminement de vos colis depuis la Chine jusqu'au dépôt Parcelles Assainies Unité 17 à Dakar." />
+  <meta property="og:image" content="./assets/images/logo-officiel-hd.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/images/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div class="top-strip-items">
+        <span class="top-strip-item">Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17</span>
+        <span class="top-strip-item"><a href="tel:+221789235126">78 923 51 26</a> / <a href="tel:+221701166689">70 116 66 89</a></span>
+      </div>
+      <div class="top-strip-items">
+        <a class="top-strip-item" href="mailto:contact@barakatransit.com">contact@barakatransit.com</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand-link" aria-label="BARAKA TRANSIT - Accueil">
+        <img src="./assets/images/logo.svg" alt="BARAKA TRANSIT" class="brand-logo" />
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
+        <a href="./index.html" class="nav-link">Accueil</a>
+        <a href="./services.html" class="nav-link">Nos services</a>
+        <a href="./tarifs.html" class="nav-link">Nos tarifs</a>
+        <a href="./suivi.html" class="nav-link active">Suivi de colis</a>
+        <a href="./apropos.html" class="nav-link">À propos</a>
+        <a href="./contact.html" class="nav-link">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="#" class="btn btn-primary btn-sm" data-wa-message="Bonjour BARAKA TRANSIT, je souhaite suivre mon colis.">WhatsApp</a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navLinks">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="./index.html">Accueil</a><span>/</span><span>Suivi de colis</span></div>
+        <h1>Suivi de colis &amp; commandes</h1>
+        <p>Saisissez votre code de suivi BARAKA TRANSIT pour consulter chaque étape, de la réception en Chine jusqu'au retrait au dépôt Parcelles Assainies Unité 17.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="tracking-search-card">
+          <form class="tracking-form" id="trackingForm">
+            <input type="text" id="trackingInput" placeholder="Ex : BRK-2026-001" aria-label="Numéro de suivi du colis" />
+            <button type="submit" class="btn btn-primary">Rechercher le colis</button>
+          </form>
+          <div class="sample-codes">
+            <span>Exemples de démonstration :</span>
+            <button type="button" class="sample-pill" data-track-code="BRK-2026-001">BRK-2026-001 (Aérien)</button>
+            <button type="button" class="sample-pill" data-track-code="BRK-2026-002">BRK-2026-002 (Express - Disponible)</button>
+            <button type="button" class="sample-pill" data-track-code="BRK-2026-003">BRK-2026-003 (Maritime)</button>
+            <button type="button" class="sample-pill" data-track-code="BRK-2026-004">BRK-2026-004 (Achat 1688)</button>
+          </div>
+        </div>
+
+        <div id="trackingResult" aria-live="polite"></div>
+
+        <!-- Informations pratiques de suivi et retrait -->
+        <div class="grid-3" style="margin-top:40px;">
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <h3>Comment obtenir mon code ?</h3>
+            <p>Votre référence <strong>BRK-XXXX</strong> vous est transmise sur WhatsApp dès la réception de votre marchandise dans notre entrepôt en Chine.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon card-icon-gold">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3>Alerte WhatsApp automatique</h3>
+            <p>En plus du suivi en ligne, notre équipe vous informe directement par message dès le dédouanement et l'arrivée de vos cartons à Dakar.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <h3>Retrait des marchandises</h3>
+            <p>Les retraits s'effectuent à notre <strong>Dépôt Parcelles Assainies Unité 17</strong> sur présentation de votre code de suivi ou pièce d'identité.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="./assets/images/logo-light.svg" alt="BARAKA TRANSIT" class="brand-logo" style="margin-bottom:16px;" />
+          <p style="color:rgba(255,255,255,0.74);font-size:0.93rem;">Transit, transport et accompagnement à l'importation depuis la Chine vers le Sénégal.</p>
+        </div>
+        <div>
+          <div class="footer-title">Navigation</div>
+          <ul class="footer-links">
+            <li><a href="./index.html">Accueil</a></li>
+            <li><a href="./services.html">Nos services</a></li>
+            <li><a href="./commande.html">Bon de commande Chine</a></li>
+            <li><a href="./tarifs.html">Nos tarifs</a></li>
+            <li><a href="./suivi.html">Suivi de colis</a></li>
+            <li><a href="./apropos.html">À propos</a></li>
+            <li><a href="./contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-title">Nos adresses à Dakar</div>
+          <div class="footer-contact-list">
+            <div class="footer-contact-item"><span><strong>Bureau :</strong> Ouest Foire, Dakar</span></div>
+            <div class="footer-contact-item"><span><strong>Dépôt :</strong> Parcelles Assainies Unité 17, Dakar</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="footer-title">Contact direct</div>
+          <div class="footer-contact-list">
+            <div class="footer-contact-item"><span><a href="tel:+221789235126">78 923 51 26</a> / <a href="tel:+221701166689">70 116 66 89</a></span></div>
+            <div class="footer-contact-item"><a href="mailto:contact@barakatransit.com">contact@barakatransit.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="currentYear">2026</span> BARAKA TRANSIT — Tous droits réservés.</span>
+        <span>Chine ↔ Sénégal • Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17 • <a href="./admin.html" style="color:var(--gold-light);font-weight:600;">Espace équipe</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <a href="#" class="whatsapp-float" aria-label="Discuter sur WhatsApp" data-wa-message="Bonjour BARAKA TRANSIT, j'ai besoin d'une vérification sur le suivi de mon colis.">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.11.55 4.17 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.19-1.24-6.19-3.51-8.41z"/></svg>
+    <span>WhatsApp Direct</span>
+  </a>
+
+  <script src="./js/config.js"></script>
+  <script type="module" src="./js/firebase-client.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/tracking.js"></script>
+</body>
+</html>
