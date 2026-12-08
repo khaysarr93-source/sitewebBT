@@ -1,16 +1,18 @@
 /**
  * BARAKA TRANSIT — Service Worker (PWA & chargement rapide hors ligne partiel)
  */
-const CACHE_NAME = "baraka-transit-v2";
+const CACHE_NAME = "baraka-transit-v5";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./services.html",
+  "./produits.html",
   "./tarifs.html",
   "./suivi.html",
   "./apropos.html",
   "./contact.html",
   "./commande.html",
+  "./mentions-legales.html",
   "./404.html",
   "./css/styles.css",
   "./js/config.js",
@@ -19,6 +21,8 @@ const PRECACHE_URLS = [
   "./js/tracking.js",
   "./js/contact.js",
   "./js/order.js",
+  "./js/products.js",
+  "./js/partners.js",
   "./assets/images/logo.svg",
   "./assets/images/logo-light.svg",
   "./assets/images/logo-officiel.svg",

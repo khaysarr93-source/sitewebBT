@@ -23,13 +23,16 @@
     if (!form || !itemsContainer || !addBtn) return;
 
     const fmt = new Intl.NumberFormat("fr-FR");
+    const urlParams = new URLSearchParams(window.location.search);
+    const prefillTitle = (urlParams.get("produit") || "").trim();
+    const prefillRmb = Number(urlParams.get("rmb")) || 25;
     let items = [
       {
         link: "",
-        title: "",
+        title: prefillTitle,
         variant: "",
-        qty: 10,
-        unitPriceRmb: 25
+        qty: prefillTitle ? 1 : 10,
+        unitPriceRmb: prefillRmb
       }
     ];
 

@@ -55,6 +55,18 @@
         "Bonjour BARAKA TRANSIT, je souhaite avoir une mise à jour sur mon colis " + shipment.code + "."
       );
 
+      const proofHtml = shipment.proofPhotoUrl
+        ? '<div class="tracking-proof-card">' +
+            '<div>' +
+              '<span class="card-tag" style="margin-bottom:8px;">Contrôle &amp; Pesée</span>' +
+              '<h3 style="margin-bottom:6px;font-size:1.05rem;">Photo de vérification du colis</h3>' +
+              '<p style="margin-bottom:12px;font-size:0.9rem;">Cliquez sur la photo pour l\'agrandir et vérifier votre colis pris en charge par BARAKA TRANSIT.</p>' +
+              '<button type="button" class="btn btn-outline btn-sm no-print" id="openProofBtn">Agrandir la photo</button>' +
+            "</div>" +
+            '<img src="' + escapeHtml(shipment.proofPhotoUrl) + '" alt="Photo de pesée du colis ' + escapeHtml(shipment.code) + '" id="proofThumbImg" />' +
+          "</div>"
+        : "";
+
       resultContainer.innerHTML =
         '<div class="tracking-result-card">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">' +
@@ -71,6 +83,7 @@
             '<div class="tracking-summary-item"><span>Poids / Volume</span><strong>' + escapeHtml(shipment.weightOrVolume) + "</strong></div>" +
             '<div class="tracking-summary-item"><span>Prévision</span><strong>' + escapeHtml(shipment.eta) + "</strong></div>" +
           "</div>" +
+          proofHtml +
           '<h3 style="margin-bottom:20px;">Historique d\'acheminement (6 étapes)</h3>' +
           '<div class="timeline">' + stepsHtml + "</div>" +
           '<div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;" class="no-print">' +
@@ -81,6 +94,34 @@
             "</div>" +
           "</div>" +
         "</div>";
+
+      if (shipment.proofPhotoUrl) {
+        const showLightbox = function () {
+          let box = document.getElementById("proofLightboxModal");
+          if (!box) {
+            box = document.createElement("div");
+            box.id = "proofLightboxModal";
+            box.className = "proof-lightbox no-print";
+            box.innerHTML =
+              '<div class="proof-lightbox-inner">' +
+                '<button type="button" class="btn btn-gold btn-sm" id="closeLightboxBtn" style="position:absolute;top:14px;right:14px;">Fermer</button>' +
+                '<img id="lightboxImg" src="" alt="Photo colis" />' +
+              "</div>";
+            document.body.appendChild(box);
+            box.addEventListener("click", function (e) {
+              if (e.target === box || e.target.id === "closeLightboxBtn") {
+                box.hidden = true;
+              }
+            });
+          }
+          box.querySelector("#lightboxImg").src = shipment.proofPhotoUrl;
+          box.hidden = false;
+        };
+        const thumbImg = document.getElementById("proofThumbImg");
+        const openBtn = document.getElementById("openProofBtn");
+        if (thumbImg) thumbImg.addEventListener("click", showLightbox);
+        if (openBtn) openBtn.addEventListener("click", showLightbox);
+      }
 
       const printBtn = document.getElementById("printSlipBtn");
       if (printBtn) {

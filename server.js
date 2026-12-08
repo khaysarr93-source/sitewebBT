@@ -9,7 +9,7 @@ const store = require("./data/store");
 
 const ROOT = __dirname;
 const PORT = parseInt(process.env.PORT || "3000", 10);
-const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -96,6 +96,19 @@ async function handleApi(req, res, urlPath) {
   if (method === "GET" && urlPath === "/api/settings") {
     const db = store.readDb();
     return sendJson(res, 200, { settings: db.settings });
+  }
+
+  // Catalogue public des produits publiés
+  if (method === "GET" && urlPath === "/api/products") {
+    const db = store.readDb();
+    const products = (db.products || []).filter((p) => p.published !== false);
+    return sendJson(res, 200, { products });
+  }
+
+  // Liste publique « Ils nous ont fait confiance »
+  if (method === "GET" && urlPath === "/api/partners") {
+    const db = store.readDb();
+    return sendJson(res, 200, { partners: db.partners || [] });
   }
 
   // 2. Suivi public de colis
@@ -188,17 +201,24 @@ async function handleApi(req, res, urlPath) {
     if (method === "GET" && urlPath === "/api/admin/overview") {
       const shipments = db.shipments || [];
       const inquiries = db.inquiries || [];
+      const products = db.products || [];
+      const partners = db.partners || [];
       const stats = {
         totalShipments: shipments.length,
         inTransitShipments: shipments.filter((s) => s.statusTone !== "done").length,
         readyShipments: shipments.filter((s) => s.statusTone === "done").length,
-        pendingInquiries: inquiries.filter((i) => i.status !== "Traité").length
+        pendingInquiries: inquiries.filter((i) => i.status !== "Traité").length,
+        totalProducts: products.length,
+        publishedProducts: products.filter((p) => p.published !== false).length,
+        totalPartners: partners.length
       };
       return sendJson(res, 200, {
         stats,
         settings: db.settings,
         shipments,
-        inquiries
+        inquiries,
+        products,
+        partners
       });
     }
 
@@ -243,6 +263,9 @@ async function handleApi(req, res, urlPath) {
         mode,
         weightOrVolume: String(body.weightOrVolume || "À peser").trim(),
         eta: String(body.eta || "En cours de planification").trim(),
+        proofPhotoUrl: String(body.proofPhotoUrl || "").trim(),
+        amountFcfa: Math.max(0, Number(body.amountFcfa) || 0),
+        paymentStatus: String(body.paymentStatus || "À régler au retrait").trim(),
         status: String(body.status || steps[stepIndex].title).trim(),
         statusTone: stepIndex >= 5 ? "done" : "active",
         currentStepIndex: stepIndex,
@@ -281,6 +304,11 @@ async function handleApi(req, res, urlPath) {
         if (body.mode !== undefined) target.mode = String(body.mode).trim();
         if (body.weightOrVolume !== undefined) target.weightOrVolume = String(body.weightOrVolume).trim();
         if (body.eta !== undefined) target.eta = String(body.eta).trim();
+        if (body.proofPhotoUrl !== undefined) target.proofPhotoUrl = String(body.proofPhotoUrl).trim();
+        if (body.amountFcfa !== undefined) target.amountFcfa = Math.max(0, Number(body.amountFcfa) || 0);
+        if (body.paymentStatus !== undefined) {
+          target.paymentStatus = String(body.paymentStatus).trim() || "À régler au retrait";
+        }
 
         if (body.currentStepIndex !== undefined) {
           const nextIndex = Math.min(5, Math.max(0, parseInt(body.currentStepIndex, 10) || 0));
@@ -381,6 +409,144 @@ async function handleApi(req, res, urlPath) {
       };
       store.writeDb(db);
       return sendJson(res, 200, { settings: db.settings });
+    }
+
+    // Gestion Admin des produits (CRUD)
+    if (method === "GET" && urlPath === "/api/admin/products") {
+      return sendJson(res, 200, { products: db.products || [] });
+    }
+
+    if (method === "POST" && urlPath === "/api/admin/products") {
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch (err) {
+        return sendJson(res, err.message === "BODY_TOO_LARGE" ? 413 : 400, {
+          error: "Corps JSON invalide ou image trop volumineuse."
+        });
+      }
+
+      const name = String(body.name || "").trim();
+      if (!name) {
+        return sendJson(res, 400, { error: "Le nom du produit est obligatoire." });
+      }
+
+      db.products = db.products || [];
+      const now = new Date().toISOString();
+      const product = {
+        id: store.generateProductId(db.products),
+        name,
+        category: String(body.category || "Autres").trim(),
+        priceFcfa: Math.max(0, Number(body.priceFcfa) || 0),
+        priceRmb: Math.max(0, Number(body.priceRmb) || 0),
+        moq: String(body.moq || "1 unité").trim(),
+        shippingMode: String(body.shippingMode || "Fret Aérien").trim(),
+        imageUrl: String(body.imageUrl || "").trim(),
+        description: String(body.description || "").trim(),
+        published: body.published !== false,
+        featured: Boolean(body.featured),
+        createdAt: now,
+        updatedAt: now
+      };
+
+      db.products.unshift(product);
+      store.writeDb(db);
+      return sendJson(res, 201, { product });
+    }
+
+    if (urlPath.startsWith("/api/admin/products/")) {
+      const id = decodeURIComponent(urlPath.slice("/api/admin/products/".length)).trim().toUpperCase();
+      db.products = db.products || [];
+      const idx = db.products.findIndex((p) => String(p.id).toUpperCase() === id);
+      if (idx === -1) {
+        return sendJson(res, 404, { error: "Produit introuvable." });
+      }
+
+      if (method === "PUT") {
+        let body;
+        try {
+          body = await parseJsonBody(req);
+        } catch (err) {
+          return sendJson(res, err.message === "BODY_TOO_LARGE" ? 413 : 400, {
+            error: "Corps JSON invalide ou image trop volumineuse."
+          });
+        }
+
+        const target = db.products[idx];
+        if (body.name !== undefined) target.name = String(body.name).trim() || target.name;
+        if (body.category !== undefined) target.category = String(body.category).trim();
+        if (body.priceFcfa !== undefined) target.priceFcfa = Math.max(0, Number(body.priceFcfa) || 0);
+        if (body.priceRmb !== undefined) target.priceRmb = Math.max(0, Number(body.priceRmb) || 0);
+        if (body.moq !== undefined) target.moq = String(body.moq).trim();
+        if (body.shippingMode !== undefined) target.shippingMode = String(body.shippingMode).trim();
+        if (body.imageUrl !== undefined) target.imageUrl = String(body.imageUrl).trim();
+        if (body.description !== undefined) target.description = String(body.description).trim();
+        if (body.published !== undefined) target.published = Boolean(body.published);
+        if (body.featured !== undefined) target.featured = Boolean(body.featured);
+        target.updatedAt = new Date().toISOString();
+
+        store.writeDb(db);
+        return sendJson(res, 200, { product: target });
+      }
+
+      if (method === "DELETE") {
+        const removed = db.products.splice(idx, 1)[0];
+        store.writeDb(db);
+        return sendJson(res, 200, { deleted: removed.id });
+      }
+    }
+
+    // Gestion Admin « Ils nous ont fait confiance » (partenaires / clients)
+    if (method === "GET" && urlPath === "/api/admin/partners") {
+      return sendJson(res, 200, { partners: db.partners || [] });
+    }
+
+    if (method === "POST" && urlPath === "/api/admin/partners") {
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch (err) {
+        return sendJson(res, err.message === "BODY_TOO_LARGE" ? 413 : 400, {
+          error: "Corps JSON invalide ou logo trop volumineux."
+        });
+      }
+
+      const name = String(body.name || "").trim();
+      if (!name) {
+        return sendJson(res, 400, { error: "Le nom de l'entreprise ou du client est requis." });
+      }
+
+      const words = name.split(/\s+/).filter(Boolean);
+      const initials =
+        words.length >= 2
+          ? (words[0][0] + words[1][0]).toUpperCase()
+          : name.slice(0, 2).toUpperCase();
+
+      db.partners = db.partners || [];
+      const partner = {
+        id: store.generatePartnerId(db.partners),
+        name,
+        sector: String(body.sector || "Importateur Chine–Sénégal").trim(),
+        logoUrl: String(body.logoUrl || "").trim(),
+        initials,
+        createdAt: new Date().toISOString()
+      };
+
+      db.partners.unshift(partner);
+      store.writeDb(db);
+      return sendJson(res, 201, { partner });
+    }
+
+    if (method === "DELETE" && urlPath.startsWith("/api/admin/partners/")) {
+      const id = decodeURIComponent(urlPath.slice("/api/admin/partners/".length)).trim().toUpperCase();
+      db.partners = db.partners || [];
+      const idx = db.partners.findIndex((p) => String(p.id).toUpperCase() === id);
+      if (idx === -1) {
+        return sendJson(res, 404, { error: "Partenaire introuvable." });
+      }
+      const removed = db.partners.splice(idx, 1)[0];
+      store.writeDb(db);
+      return sendJson(res, 200, { deleted: removed.id });
     }
 
     return sendJson(res, 404, { error: "Point d'accès admin inconnu." });

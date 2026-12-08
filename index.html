@@ -52,6 +52,7 @@
       <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
         <a href="./index.html" class="nav-link active">Accueil</a>
         <a href="./services.html" class="nav-link">Nos services</a>
+        <a href="./produits.html" class="nav-link">Produits</a>
         <a href="./tarifs.html" class="nav-link">Nos tarifs</a>
         <a href="./suivi.html" class="nav-link">Suivi de colis</a>
         <a href="./apropos.html" class="nav-link">À propos</a>
@@ -347,16 +348,36 @@
       </div>
     </section>
 
-    <!-- Témoignages clients à Dakar -->
+    <!-- Nos produits disponibles & sélection Chine -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header reveal" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px;max-width:none;">
+          <div style="max-width:650px;">
+            <span class="eyebrow eyebrow-gold">Catalogue en direct</span>
+            <h2 class="section-title" style="margin-bottom:8px;">Nos produits disponibles &amp; sélection Chine</h2>
+            <p class="section-subtitle" style="margin-bottom:0;">Découvrez les produits publiés par notre équipe. Commandez directement sur WhatsApp ou préparez votre bon de commande.</p>
+          </div>
+          <a href="./produits.html" class="btn btn-outline">Voir tous les produits</a>
+        </div>
+
+        <div class="grid-3" id="featuredProductsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Ils nous ont fait confiance -->
     <section class="section section-surface">
       <div class="container">
         <div class="section-header center reveal">
-          <span class="eyebrow">Ils nous font confiance</span>
-          <h2 class="section-title">Témoignages d'importateurs à Dakar</h2>
-          <p class="section-subtitle">Commerçants, boutiques et entrepreneurs témoignent de la fiabilité de BARAKA TRANSIT sur l'axe Chine–Sénégal.</p>
+          <span class="eyebrow eyebrow-gold">Clients &amp; Partenaires</span>
+          <h2 class="section-title">Ils nous ont fait confiance</h2>
+          <p class="section-subtitle">Entreprises, boutiques et commerçants sénégalais qui importent régulièrement depuis la Chine avec BARAKA TRANSIT.</p>
         </div>
 
-        <div class="grid-3">
+        <div class="trust-grid" data-partners-grid></div>
+
+        <div style="margin-top:48px;">
+          <h3 style="text-align:center;margin-bottom:24px;font-size:1.35rem;">Témoignages d'importateurs à Dakar</h3>
+          <div class="grid-3">
           <article class="testimonial-card reveal">
             <div>
               <div class="testimonial-stars" aria-label="5 étoiles sur 5">★★★★★</div>
@@ -405,6 +426,7 @@
             </div>
           </article>
         </div>
+        </div>
       </div>
     </section>
 
@@ -443,6 +465,7 @@
           <ul class="footer-links">
             <li><a href="./index.html">Accueil</a></li>
             <li><a href="./services.html">Nos services</a></li>
+            <li><a href="./produits.html">Produits</a></li>
             <li><a href="./commande.html">Bon de commande Chine</a></li>
             <li><a href="./tarifs.html">Nos tarifs</a></li>
             <li><a href="./suivi.html">Suivi de colis</a></li>
@@ -485,7 +508,7 @@
 
       <div class="footer-bottom">
         <span>© <span id="currentYear">2026</span> BARAKA TRANSIT — Tous droits réservés.</span>
-        <span>Chine ↔ Sénégal • Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17 • <a href="./admin.html" style="color:var(--gold-light);font-weight:600;">Espace équipe</a></span>
+        <span>Chine ↔ Sénégal • Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17 • <a href="./mentions-legales.html" style="color:rgba(255,255,255,0.85);">Mentions légales &amp; CGV</a> • <a href="./admin.html" style="color:var(--gold-light);font-weight:600;">Espace équipe</a></span>
       </div>
     </div>
   </footer>
@@ -499,5 +522,7 @@
   <script src="./js/config.js"></script>
   <script type="module" src="./js/firebase-client.js"></script>
   <script src="./js/main.js"></script>
+  <script src="./js/products.js"></script>
+  <script src="./js/partners.js"></script>
 </body>
 </html>

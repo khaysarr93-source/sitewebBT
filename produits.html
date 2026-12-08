@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nos produits — BARAKA TRANSIT (Sélection Chine–Sénégal)</title>
+  <meta name="description" content="Découvrez les produits sélectionnés et disponibles à l'importation depuis la Chine vers le Sénégal avec BARAKA TRANSIT." />
+  <meta name="theme-color" content="#0F6B4B" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_SN" />
+  <meta property="og:site_name" content="BARAKA TRANSIT" />
+  <meta property="og:title" content="Catalogue Produits — BARAKA TRANSIT" />
+  <meta property="og:description" content="Sélection de marchandises Chine–Sénégal prêtes à commander ou disponibles avec BARAKA TRANSIT." />
+  <meta property="og:image" content="./assets/images/logo-officiel-hd.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/images/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div class="top-strip-items">
+        <span class="top-strip-item">Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17</span>
+        <span class="top-strip-item"><a href="tel:+221789235126">78 923 51 26</a> / <a href="tel:+221701166689">70 116 66 89</a></span>
+      </div>
+      <div class="top-strip-items">
+        <a class="top-strip-item" href="mailto:contact@barakatransit.com">contact@barakatransit.com</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand-link" aria-label="BARAKA TRANSIT - Accueil">
+        <img src="./assets/images/logo.svg" alt="BARAKA TRANSIT" class="brand-logo" />
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
+        <a href="./index.html" class="nav-link">Accueil</a>
+        <a href="./services.html" class="nav-link">Nos services</a>
+        <a href="./produits.html" class="nav-link active">Produits</a>
+        <a href="./tarifs.html" class="nav-link">Nos tarifs</a>
+        <a href="./suivi.html" class="nav-link">Suivi de colis</a>
+        <a href="./apropos.html" class="nav-link">À propos</a>
+        <a href="./contact.html" class="nav-link">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="#" class="btn btn-primary btn-sm" data-wa-message="Bonjour BARAKA TRANSIT, je souhaite commander un produit de votre catalogue.">WhatsApp</a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navLinks">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="./index.html">Accueil</a><span>/</span><span>Produits</span></div>
+        <h1>Catalogue produits Chine–Sénégal</h1>
+        <p>Retrouvez les offres sélectionnées et publiées par notre équipe. Commandez directement sur WhatsApp ou via notre bon de commande multi-articles.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="filter-bar">
+          <div class="filter-pills" id="categoryFilterPills"></div>
+          <input type="search" id="catalogSearchInput" placeholder="Rechercher un produit..." style="padding:10px 14px;border-radius:10px;border:1.5px solid var(--border);min-width:240px;" />
+        </div>
+
+        <div class="grid-3" id="catalogProductsGrid"></div>
+
+        <div class="cta-banner reveal" style="margin-top:52px;">
+          <div>
+            <h2>Vous cherchez un autre article sur Alibaba ou 1688 ?</h2>
+            <p>Créez votre bon de commande personnalisé en RMB/FCFA ou envoyez-nous la photo du produit sur WhatsApp.</p>
+          </div>
+          <div class="cta-banner-actions">
+            <a href="./commande.html" class="btn btn-gold">Bon de commande Alibaba / 1688</a>
+            <a href="#" class="btn btn-outline-light" data-wa-message="Bonjour BARAKA TRANSIT, je recherche un produit spécifique depuis la Chine.">Demander sur WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="./assets/images/logo-light.svg" alt="BARAKA TRANSIT" class="brand-logo" style="margin-bottom:16px;" />
+          <p style="color:rgba(255,255,255,0.74);font-size:0.93rem;">Transit, transport et accompagnement à l'importation depuis la Chine vers le Sénégal.</p>
+        </div>
+        <div>
+          <div class="footer-title">Navigation</div>
+          <ul class="footer-links">
+            <li><a href="./index.html">Accueil</a></li>
+            <li><a href="./services.html">Nos services</a></li>
+            <li><a href="./produits.html">Produits</a></li>
+            <li><a href="./commande.html">Bon de commande Chine</a></li>
+            <li><a href="./tarifs.html">Nos tarifs</a></li>
+            <li><a href="./suivi.html">Suivi de colis</a></li>
+            <li><a href="./apropos.html">À propos</a></li>
+            <li><a href="./contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-title">Nos adresses à Dakar</div>
+          <div class="footer-contact-list">
+            <div class="footer-contact-item"><span><strong>Bureau :</strong> Ouest Foire, Dakar</span></div>
+            <div class="footer-contact-item"><span><strong>Dépôt :</strong> Parcelles Assainies Unité 17, Dakar</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="footer-title">Contact direct</div>
+          <div class="footer-contact-list">
+            <div class="footer-contact-item"><span><a href="tel:+221789235126">78 923 51 26</a> / <a href="tel:+221701166689">70 116 66 89</a></span></div>
+            <div class="footer-contact-item"><a href="mailto:contact@barakatransit.com">contact@barakatransit.com</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="currentYear">2026</span> BARAKA TRANSIT — Tous droits réservés.</span>
+        <span>Chine ↔ Sénégal • Bureau Ouest Foire &amp; Dépôt Parcelles Assainies Unité 17 • <a href="./mentions-legales.html" style="color:rgba(255,255,255,0.85);">Mentions légales &amp; CGV</a> • <a href="./admin.html" style="color:var(--gold-light);font-weight:600;">Espace équipe</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <a href="#" class="whatsapp-float" aria-label="Discuter sur WhatsApp" data-wa-message="Bonjour BARAKA TRANSIT, je souhaite commander un produit.">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.11.55 4.17 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.19-1.24-6.19-3.51-8.41z"/></svg>
+    <span>WhatsApp Direct</span>
+  </a>
+
+  <script src="./js/config.js"></script>
+  <script type="module" src="./js/firebase-client.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/products.js"></script>
+</body>
+</html>

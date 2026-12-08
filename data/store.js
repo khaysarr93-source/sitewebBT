@@ -352,8 +352,73 @@ function getSeedData() {
         status: "En cours",
         createdAt: "2026-12-06T15:20:00.000Z"
       }
-    ]
+    ],
+    products: getDefaultProducts(),
+    partners: getDefaultPartners()
   };
+}
+
+function getDefaultPartners() {
+  const now = "2026-12-07T10:00:00.000Z";
+  return [
+    { id: "PRT-101", name: "Almadies Mode Dakar", sector: "Prêt-à-porter & Chaussures", logoUrl: "", initials: "AM", createdAt: now },
+    { id: "PRT-102", name: "Sénégal Tech Import", sector: "Téléphonie & Accessoires", logoUrl: "", initials: "ST", createdAt: now },
+    { id: "PRT-103", name: "Maison Touba Équipement", sector: "Matériel & Gros Volumes", logoUrl: "", initials: "MT", createdAt: now },
+    { id: "PRT-104", name: "Dakar Beauté Distribution", sector: "Cosmétiques & Soins", logoUrl: "", initials: "DB", createdAt: now },
+    { id: "PRT-105", name: "Teranga Home & Déco", sector: "Maison & Mobilier", logoUrl: "", initials: "TH", createdAt: now },
+    { id: "PRT-106", name: "Ouest Foire Distribution", sector: "Commerce Général", logoUrl: "", initials: "OF", createdAt: now }
+  ];
+}
+
+function getDefaultProducts() {
+  const now = "2026-12-07T10:00:00.000Z";
+  return [
+    {
+      id: "PRD-1001",
+      name: "Lot Écouteurs Sans Fil Bluetooth Pro (x10)",
+      category: "Électronique",
+      priceFcfa: 45000,
+      priceRmb: 480,
+      moq: "1 lot (10 pièces)",
+      shippingMode: "Fret Aérien",
+      imageUrl: "",
+      description: "Pack revendeur testé en entrepôt à Guangzhou, idéal boutiques téléphonie et e-commerce à Dakar.",
+      published: true,
+      featured: true,
+      createdAt: now,
+      updatedAt: now
+    },
+    {
+      id: "PRD-1002",
+      name: "Série Sacs à Main Cuir PU Tendance (x12)",
+      category: "Mode & Accessoires",
+      priceFcfa: 68000,
+      priceRmb: 750,
+      moq: "12 pièces mixtes",
+      shippingMode: "Fret Aérien",
+      imageUrl: "",
+      description: "Assortiment de coloris tendance sélectionnés auprès de fournisseurs vérifiés 1688.",
+      published: true,
+      featured: true,
+      createdAt: now,
+      updatedAt: now
+    },
+    {
+      id: "PRD-1003",
+      name: "Extracteur & Blender Professionnel Inox 2L",
+      category: "Maison & Cuisine",
+      priceFcfa: 38500,
+      priceRmb: 410,
+      moq: "2 unités",
+      shippingMode: "Fret Maritime",
+      imageUrl: "",
+      description: "Appareil haute puissance pour restaurants, jus locaux et boutiques d'électroménager.",
+      published: true,
+      featured: true,
+      createdAt: now,
+      updatedAt: now
+    }
+  ];
 }
 
 function ensureDb() {
@@ -370,7 +435,18 @@ function ensureDb() {
 function readDb() {
   ensureDb();
   const raw = fs.readFileSync(getDbPath(), "utf8");
-  return JSON.parse(raw);
+  const data = JSON.parse(raw);
+  let changed = false;
+  if (!Array.isArray(data.products)) {
+    data.products = getDefaultProducts();
+    changed = true;
+  }
+  if (!Array.isArray(data.partners)) {
+    data.partners = getDefaultPartners();
+    changed = true;
+  }
+  if (changed) writeDb(data);
+  return data;
 }
 
 function writeDb(data) {
@@ -395,6 +471,26 @@ function generateTrackingCode(existingShipments) {
   }
 }
 
+function generateProductId(existingProducts) {
+  const existing = new Set((existingProducts || []).map((p) => String(p.id).toUpperCase()));
+  let num = 1001 + (existingProducts || []).length;
+  while (true) {
+    const candidate = `PRD-${num}`;
+    if (!existing.has(candidate)) return candidate;
+    num += 1;
+  }
+}
+
+function generatePartnerId(existingPartners) {
+  const existing = new Set((existingPartners || []).map((p) => String(p.id).toUpperCase()));
+  let num = 101 + (existingPartners || []).length;
+  while (true) {
+    const candidate = `PRT-${num}`;
+    if (!existing.has(candidate)) return candidate;
+    num += 1;
+  }
+}
+
 module.exports = {
   readDb,
   writeDb,
@@ -402,6 +498,8 @@ module.exports = {
   createToken,
   verifyToken,
   generateTrackingCode,
+  generateProductId,
+  generatePartnerId,
   buildDefaultSteps,
   getDbPath
 };

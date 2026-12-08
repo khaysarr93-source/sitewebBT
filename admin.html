@@ -70,6 +70,8 @@
         <div class="admin-tabs" role="tablist">
           <button type="button" class="admin-tab active" data-admin-tab="overview">Vue d'ensemble</button>
           <button type="button" class="admin-tab" data-admin-tab="shipments">Gestion des colis</button>
+          <button type="button" class="admin-tab" data-admin-tab="products">Produits</button>
+          <button type="button" class="admin-tab" data-admin-tab="partners">Confiance / Clients</button>
           <button type="button" class="admin-tab" data-admin-tab="inquiries">Demandes clients</button>
           <button type="button" class="admin-tab" data-admin-tab="settings">Paramètres &amp; Tarifs</button>
         </div>
@@ -80,6 +82,7 @@
             <div class="kpi-card"><span>Colis enregistrés</span><strong id="kpiTotalShipments">0</strong></div>
             <div class="kpi-card"><span>En cours d'acheminement</span><strong id="kpiInTransit">0</strong></div>
             <div class="kpi-card"><span>Disponibles PA Unité 17</span><strong id="kpiReady">0</strong></div>
+            <div class="kpi-card"><span>Produits publiés</span><strong id="kpiProducts">0</strong></div>
             <div class="kpi-card"><span>Demandes à traiter</span><strong id="kpiInquiries">0</strong></div>
           </div>
 
@@ -137,10 +140,32 @@
                   <input type="text" id="newWeight" placeholder="Ex : 18 kg (2 colis)" />
                 </div>
               </div>
-              <div class="form-row-2">
+              <div class="form-row-3">
                 <div class="field">
                   <label for="newEta">Prévision / Délai (ETA)</label>
                   <input type="text" id="newEta" placeholder="Ex : Arrivée estimée sous 7 jours" />
+                </div>
+                <div class="field">
+                  <label for="newAmountFcfa">Montant fret / facture (FCFA)</label>
+                  <input type="number" id="newAmountFcfa" min="0" step="500" placeholder="Ex : 85000" />
+                </div>
+                <div class="field">
+                  <label for="newPaymentStatus">Statut de paiement</label>
+                  <select id="newPaymentStatus">
+                    <option value="À régler au retrait">À régler au retrait</option>
+                    <option value="Acompte versé">Acompte versé</option>
+                    <option value="Payé">Payé</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="newProofUrl">URL photo colis / pesée (optionnel)</label>
+                  <input type="url" id="newProofUrl" placeholder="https://..." />
+                </div>
+                <div class="field">
+                  <label for="newProofFile">Ou importer une photo du colis</label>
+                  <input type="file" id="newProofFile" accept="image/*" />
                 </div>
                 <div class="field" style="display:flex;align-items:flex-end;">
                   <button type="submit" class="btn btn-primary btn-block">Créer le dossier colis</button>
@@ -169,6 +194,164 @@
                   </tr>
                 </thead>
                 <tbody id="shipmentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Produits -->
+        <div data-admin-panel="products" hidden>
+          <div class="card" style="margin-bottom:24px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+              <div>
+                <h2 style="font-size:1.25rem;margin-bottom:4px;">Ajouter un produit sur le site</h2>
+                <p style="margin-bottom:0;font-size:0.9rem;">Tout produit publié apparaît automatiquement dans le catalogue <a href="./produits.html" target="_blank" rel="noopener noreferrer" style="color:var(--green);font-weight:700;">Produits</a> et sur l'accueil s'il est mis en avant.</p>
+              </div>
+            </div>
+
+            <form id="createProductForm" class="form-grid">
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="prodName">Nom du produit *</label>
+                  <input type="text" id="prodName" placeholder="Ex : Lot Montres Connectées (x10)" required />
+                </div>
+                <div class="field">
+                  <label for="prodCategory">Catégorie</label>
+                  <select id="prodCategory">
+                    <option value="Électronique">Électronique</option>
+                    <option value="Mode &amp; Accessoires">Mode &amp; Accessoires</option>
+                    <option value="Maison &amp; Cuisine">Maison &amp; Cuisine</option>
+                    <option value="Beauté &amp; Cosmétiques">Beauté &amp; Cosmétiques</option>
+                    <option value="Équipement &amp; Machines">Équipement &amp; Machines</option>
+                    <option value="Autres">Autres</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="prodShipping">Disponibilité / Fret</label>
+                  <select id="prodShipping">
+                    <option value="Fret Aérien">Fret Aérien</option>
+                    <option value="Fret Express">Fret Express</option>
+                    <option value="Fret Maritime">Fret Maritime</option>
+                    <option value="Disponible à Dakar">Disponible à Dakar</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="prodPriceFcfa">Prix (FCFA)</label>
+                  <input type="number" id="prodPriceFcfa" min="0" step="100" placeholder="45000" />
+                </div>
+                <div class="field">
+                  <label for="prodPriceRmb">Prix indicatif (RMB)</label>
+                  <input type="number" id="prodPriceRmb" min="0" step="1" placeholder="480" />
+                </div>
+                <div class="field">
+                  <label for="prodMoq">Quantité minimum (MOQ)</label>
+                  <input type="text" id="prodMoq" placeholder="Ex : 10 pièces" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="prodImageUrl">URL de l'image (optionnel)</label>
+                  <input type="url" id="prodImageUrl" placeholder="https://..." />
+                </div>
+                <div class="field">
+                  <label for="prodImageFile">Ou importer une photo depuis votre appareil</label>
+                  <input type="file" id="prodImageFile" accept="image/*" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="prodDescription">Description courte</label>
+                <textarea id="prodDescription" rows="2" placeholder="Caractéristiques, qualité, délai de livraison ou retrait au dépôt..."></textarea>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+                <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:0.93rem;font-weight:600;">
+                  <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                    <input type="checkbox" id="prodPublished" checked />
+                    Visible sur le site
+                  </label>
+                  <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                    <input type="checkbox" id="prodFeatured" checked />
+                    Mettre en avant sur l'accueil
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Publier le produit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+              <h2 style="font-size:1.25rem;margin-bottom:0;">Catalogue des produits</h2>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                <input type="search" id="productSearchInput" placeholder="Filtrer par nom ou catégorie..." style="padding:9px 14px;border-radius:8px;border:1.5px solid var(--border);min-width:220px;" />
+                <button type="button" id="exportProductsCsvBtn" class="btn btn-outline btn-sm">Exporter CSV (Produits)</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Produit</th>
+                    <th>Catégorie &amp; Fret</th>
+                    <th>Prix &amp; MOQ</th>
+                    <th>Visibilité</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Confiance / Clients -->
+        <div data-admin-panel="partners" hidden>
+          <div class="card" style="margin-bottom:24px;">
+            <h2 style="font-size:1.25rem;margin-bottom:6px;">Ajouter un client dans « Ils nous ont fait confiance »</h2>
+            <p style="margin-bottom:16px;font-size:0.9rem;">Les entreprises et boutiques ajoutées ici apparaissent automatiquement sur l'Accueil et la page À propos.</p>
+            <form id="createPartnerForm" class="form-grid">
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="partnerName">Nom de l'entreprise / boutique *</label>
+                  <input type="text" id="partnerName" placeholder="Ex : Dakar Electronics" required />
+                </div>
+                <div class="field">
+                  <label for="partnerSector">Secteur d'activité</label>
+                  <input type="text" id="partnerSector" placeholder="Ex : Téléphonie &amp; Accessoires" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="partnerLogoUrl">URL du logo (optionnel)</label>
+                  <input type="url" id="partnerLogoUrl" placeholder="https://..." />
+                </div>
+                <div class="field">
+                  <label for="partnerLogoFile">Ou importer un logo depuis votre appareil</label>
+                  <input type="file" id="partnerLogoFile" accept="image/*" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="justify-self:start;">Ajouter à « Ils nous ont fait confiance »</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:1.25rem;margin-bottom:16px;">Clients &amp; partenaires affichés</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Référence</th>
+                    <th>Entreprise / Client</th>
+                    <th>Secteur</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="partnersTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -299,6 +482,30 @@
             <input type="text" id="editStatus" />
           </div>
         </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editAmountFcfa">Montant fret / facture (FCFA)</label>
+            <input type="number" id="editAmountFcfa" min="0" step="500" />
+          </div>
+          <div class="field">
+            <label for="editPaymentStatus">Statut de paiement</label>
+            <select id="editPaymentStatus">
+              <option value="À régler au retrait">À régler au retrait</option>
+              <option value="Acompte versé">Acompte versé</option>
+              <option value="Payé">Payé</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editProofUrl">URL photo colis / pesée</label>
+            <input type="text" id="editProofUrl" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label for="editProofFile">Importer / remplacer photo du colis</label>
+            <input type="file" id="editProofFile" accept="image/*" />
+          </div>
+        </div>
         <div class="field">
           <label for="editStepDetail">Note de suivi pour l'étape en cours (optionnel)</label>
           <textarea id="editStepDetail" rows="2" placeholder="Ex : Pesée confirmée à 18,5 kg, départ vol cargo vendredi."></textarea>
@@ -308,6 +515,103 @@
           <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modale d'édition d'un produit -->
+  <div class="admin-modal-backdrop" id="editProductModal" hidden role="dialog" aria-modal="true" aria-labelledby="editProductTitle">
+    <div class="admin-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+        <h2 id="editProductTitle" style="font-size:1.3rem;margin-bottom:0;">Modifier le produit <span id="editProdIdBadge"></span></h2>
+        <button type="button" id="closeEditProdModalBtn" class="btn btn-outline btn-sm">Fermer</button>
+      </div>
+
+      <form id="editProductForm" class="form-grid">
+        <input type="hidden" id="editProdId" />
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editProdName">Nom du produit *</label>
+            <input type="text" id="editProdName" required />
+          </div>
+          <div class="field">
+            <label for="editProdCategory">Catégorie</label>
+            <select id="editProdCategory">
+              <option value="Électronique">Électronique</option>
+              <option value="Mode &amp; Accessoires">Mode &amp; Accessoires</option>
+              <option value="Maison &amp; Cuisine">Maison &amp; Cuisine</option>
+              <option value="Beauté &amp; Cosmétiques">Beauté &amp; Cosmétiques</option>
+              <option value="Équipement &amp; Machines">Équipement &amp; Machines</option>
+              <option value="Autres">Autres</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-3">
+          <div class="field">
+            <label for="editProdPriceFcfa">Prix (FCFA)</label>
+            <input type="number" id="editProdPriceFcfa" min="0" step="100" />
+          </div>
+          <div class="field">
+            <label for="editProdPriceRmb">Prix (RMB)</label>
+            <input type="number" id="editProdPriceRmb" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label for="editProdMoq">MOQ</label>
+            <input type="text" id="editProdMoq" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editProdShipping">Disponibilité / Fret</label>
+            <select id="editProdShipping">
+              <option value="Fret Aérien">Fret Aérien</option>
+              <option value="Fret Express">Fret Express</option>
+              <option value="Fret Maritime">Fret Maritime</option>
+              <option value="Disponible à Dakar">Disponible à Dakar</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editProdImageUrl">URL image</label>
+            <input type="text" id="editProdImageUrl" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="editProdImageFile">Remplacer la photo (fichier local optionnel)</label>
+          <input type="file" id="editProdImageFile" accept="image/*" />
+        </div>
+        <div class="field">
+          <label for="editProdDescription">Description</label>
+          <textarea id="editProdDescription" rows="3"></textarea>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:0.93rem;font-weight:600;">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="editProdPublished" />
+            Visible sur le site
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="editProdFeatured" />
+            Mettre en avant sur l'accueil
+          </label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" id="cancelEditProdModalBtn" class="btn btn-outline">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer le produit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Reçu / Facture Officielle PDF-Imprimable -->
+  <div class="admin-modal-backdrop" id="receiptModal" hidden role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+    <div class="admin-modal" style="max-width:760px;">
+      <div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;">
+        <h2 id="receiptModalTitle" style="font-size:1.25rem;margin-bottom:0;">Reçu / Facture Officiel</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" id="printReceiptBtn" class="btn btn-primary btn-sm">Imprimer / Enregistrer en PDF</button>
+          <a href="#" id="receiptWaBtn" class="btn btn-gold btn-sm" target="_blank" rel="noopener noreferrer">Envoyer sur WhatsApp</a>
+          <button type="button" id="closeReceiptModalBtn" class="btn btn-outline btn-sm">Fermer</button>
+        </div>
+      </div>
+      <div id="receiptPrintArea"></div>
     </div>
   </div>
 

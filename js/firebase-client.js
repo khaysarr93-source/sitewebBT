@@ -198,6 +198,63 @@ const api = {
     return { id, status };
   },
 
+  async listProducts(onlyPublished) {
+    if (!db) return [];
+    const q = query(collection(db, "products"), orderBy("updatedAt", "desc"));
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => d.data());
+    return onlyPublished ? items.filter((p) => p.published !== false) : items;
+  },
+
+  async saveProduct(product) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const cleanId = String(product.id || "PRD-" + String(Date.now()).slice(-6))
+      .trim()
+      .toUpperCase();
+    const now = new Date().toISOString();
+    const record = Object.assign({}, product, {
+      id: cleanId,
+      createdAt: product.createdAt || now,
+      updatedAt: now
+    });
+    await setDoc(doc(db, "products", cleanId), record, { merge: true });
+    return record;
+  },
+
+  async deleteProduct(id) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const cleanId = String(id || "").trim().toUpperCase();
+    await deleteDoc(doc(db, "products", cleanId));
+    return cleanId;
+  },
+
+  async listPartners() {
+    if (!db) return [];
+    const q = query(collection(db, "partners"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data());
+  },
+
+  async savePartner(partner) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const cleanId = String(partner.id || "PRT-" + String(Date.now()).slice(-4))
+      .trim()
+      .toUpperCase();
+    const record = Object.assign({}, partner, {
+      id: cleanId,
+      createdAt: partner.createdAt || new Date().toISOString()
+    });
+    await setDoc(doc(db, "partners", cleanId), record, { merge: true });
+    return record;
+  },
+
+  async deletePartner(id) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const cleanId = String(id || "").trim().toUpperCase();
+    await deleteDoc(doc(db, "partners", cleanId));
+    return cleanId;
+  },
+
   async signInAdmin(email, password) {
     if (!auth) throw new Error("Firebase Auth non initialisé.");
     const cred = await signInWithEmailAndPassword(auth, email, password);
@@ -242,6 +299,20 @@ const api = {
       const demos = Object.values(cfg.demoTracking);
       for (const item of demos) {
         await api.saveShipment(Object.assign({ clientPhone: "221789235126" }, item));
+      }
+    }
+
+    const existingProducts = await api.listProducts(false);
+    if (existingProducts.length === 0 && Array.isArray(cfg.demoProducts)) {
+      for (const prod of cfg.demoProducts) {
+        await api.saveProduct(prod);
+      }
+    }
+
+    const existingPartners = await api.listPartners();
+    if (existingPartners.length === 0 && Array.isArray(cfg.demoPartners)) {
+      for (const partner of cfg.demoPartners) {
+        await api.savePartner(partner);
       }
       return true;
     }

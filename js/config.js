@@ -275,5 +275,58 @@ window.BARAKA_CONFIG = {
         }
       ]
     }
-  }
+  },
+
+  // Produits de démonstration (affichés hors ligne ou pour l'initialisation Firestore)
+  demoProducts: [
+    {
+      id: "PRD-1001",
+      name: "Lot Écouteurs Sans Fil Bluetooth Pro (x10)",
+      category: "Électronique",
+      priceFcfa: 45000,
+      priceRmb: 480,
+      moq: "1 lot (10 pièces)",
+      shippingMode: "Fret Aérien",
+      imageUrl: "",
+      description: "Pack revendeur testé en entrepôt à Guangzhou, idéal boutiques téléphonie et e-commerce à Dakar.",
+      published: true,
+      featured: true
+    },
+    {
+      id: "PRD-1002",
+      name: "Série Sacs à Main Cuir PU Tendance (x12)",
+      category: "Mode & Accessoires",
+      priceFcfa: 68000,
+      priceRmb: 750,
+      moq: "12 pièces mixtes",
+      shippingMode: "Fret Aérien",
+      imageUrl: "",
+      description: "Assortiment de coloris tendance sélectionnés auprès de fournisseurs vérifiés 1688.",
+      published: true,
+      featured: true
+    },
+    {
+      id: "PRD-1003",
+      name: "Extracteur & Blender Professionnel Inox 2L",
+      category: "Maison & Cuisine",
+      priceFcfa: 38500,
+      priceRmb: 410,
+      moq: "2 unités",
+      shippingMode: "Fret Maritime",
+      imageUrl: "",
+      description: "Appareil haute puissance pour restaurants, jus locaux et boutiques d'électroménager.",
+      published: true,
+      featured: true
+    }
+  ],
+
+  // Clients & partenaires affichés dans « Ils nous ont fait confiance »
+  demoPartners: [
+    { id: "PRT-101", name: "Almadies Mode Dakar", sector: "Prêt-à-porter & Chaussures", logoUrl: "", initials: "AM" },
+    { id: "PRT-102", name: "Sénégal Tech Import", sector: "Téléphonie & Accessoires", logoUrl: "", initials: "ST" },
+    { id: "PRT-103", name: "Maison Touba Équipement", sector: "Matériel & Gros Volumes", logoUrl: "", initials: "MT" },
+    { id: "PRT-104", name: "Dakar Beauté Distribution", sector: "Cosmétiques & Soins", logoUrl: "", initials: "DB" },
+    { id: "PRT-105", name: "Teranga Home & Déco", sector: "Maison & Mobilier", logoUrl: "", initials: "TH" },
+    { id: "PRT-106", name: "Ouest Foire Distribution", sector: "Commerce Général", logoUrl: "", initials: "OF" }
+  ]
 };

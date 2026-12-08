@@ -15,12 +15,14 @@ Site web officiel et outil de gestion opérationnelle pour **BARAKA TRANSIT** (*
 | --- | --- |
 | `index.html` | Accueil, présentation, avantages, aperçu des 7 services, témoignages, suivi rapide & WhatsApp |
 | `services.html` | Détail des 7 services (Alibaba/1688, CFA/RMB/Alipay/WeChat Pay, Express, Aérien, Maritime, Suivi, Dédouanement) |
+| `produits.html` | Catalogue public des produits publiés depuis l'administration (avec filtre par catégorie et commande directe) |
 | `commande.html` | Constructeur de bon de commande multi-articles Alibaba / 1688 avec conversion RMB/FCFA |
 | `tarifs.html` | Grilles tarifaires, simulateur de fret interactif & convertisseur CFA ↔ RMB |
 | `suivi.html` | Suivi de colis en 6 étapes avec bordereau imprimable |
 | `apropos.html` | Histoire (création en 2024), mission, vision, engagements & implantations à Dakar |
 | `contact.html` | Coordonnées, localisation Maps & formulaire de demande connecté |
-| `admin.html` | Espace équipe protégé (gestion des colis, demandes clients, tarifs en direct, export CSV Excel) |
+| `mentions-legales.html` | Mentions légales, Conditions Générales de Transport & confidentialité |
+| `admin.html` | Espace équipe protégé (colis + photo preuve + reçu PDF, produits, confiance/clients, demandes, tarifs, export CSV Excel) |
 
 ---
 
