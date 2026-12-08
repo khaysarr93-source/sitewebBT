@@ -24,8 +24,13 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+const SUPER_ADMIN_EMAIL = "ngouyefama17@gmail.com";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCD8j1smEnL2YZ4wcrhpuWqVCIjmq-stZY",
@@ -110,6 +115,7 @@ async function initFirebase() {
 
 const api = {
   projectId: firebaseConfig.projectId,
+  superAdminEmail: SUPER_ADMIN_EMAIL,
   isCloudHosted,
   isHostedOnFirebase: isCloudHosted,
   buildDefaultSteps,
@@ -258,7 +264,25 @@ const api = {
   async signInAdmin(email, password) {
     if (!auth) throw new Error("Firebase Auth non initialisé.");
     const cred = await signInWithEmailAndPassword(auth, email, password);
+    if (String(cred.user.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL) {
+      await signOut(auth);
+      throw new Error("Accès réservé au compte Super Admin (" + SUPER_ADMIN_EMAIL + ").");
+    }
     return cred.user;
+  },
+
+  async changeAdminPassword(currentPassword, newPassword) {
+    if (!auth || !auth.currentUser) {
+      throw new Error("Session administrateur non active.");
+    }
+    if (!newPassword || String(newPassword).length < 6) {
+      throw new Error("Le nouveau mot de passe doit contenir au moins 6 caractères.");
+    }
+    const user = auth.currentUser;
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, newPassword);
+    return { ok: true, email: user.email };
   },
 
   async signOutAdmin() {
@@ -268,11 +292,21 @@ const api = {
 
   getCurrentAdmin() {
     if (!auth) return Promise.resolve(null);
-    if (auth.currentUser) return Promise.resolve(auth.currentUser);
+    if (auth.currentUser) {
+      return Promise.resolve(
+        String(auth.currentUser.email || "").toLowerCase() === SUPER_ADMIN_EMAIL
+          ? auth.currentUser
+          : null
+      );
+    }
     return new Promise((resolve) => {
       const unsub = onAuthStateChanged(auth, (user) => {
         unsub();
-        resolve(user || null);
+        if (user && String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL) {
+          resolve(user);
+        } else {
+          resolve(null);
+        }
       });
     });
   },
@@ -290,7 +324,8 @@ const api = {
           aerien: (cfg.rates && cfg.rates.aerien && cfg.rates.aerien.basePrice) || 8500,
           aerienSpecialSurcharge: 1500,
           maritime: (cfg.rates && cfg.rates.maritime && cfg.rates.maritime.basePrice) || 240000
-        }
+        },
+        cms: cfg.defaultCms || {}
       });
     }
 

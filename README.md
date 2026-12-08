@@ -42,9 +42,9 @@ node server.js
 
 Ouvrez ensuite `http://127.0.0.1:3000`.
 
-### Accès Back-Office local (`http://127.0.0.1:3000/admin.html`)
-- **E-mail :** `admin@barakatransit.com`
-- **Mot de passe par défaut :** `Baraka2026!` *(modifiable via la variable d'environnement `ADMIN_PASSWORD` avant création de `data/db.json`)*
+### Accès Super Admin (`http://127.0.0.1:3000/admin.html`)
+- **E-mail :** `ngouyefama17@gmail.com` *(Super Admin — accès complet)*
+- **Mot de passe initial :** `Admin2026` *(modifiable directement dans l'onglet **Paramètres & Tarifs** → **Modifier mon mot de passe**, ou via la variable `ADMIN_PASSWORD` avant création de `data/db.json`)*
 
 ---
 
@@ -52,7 +52,7 @@ Ouvrez ensuite `http://127.0.0.1:3000`.
 
 L'hébergement web est configuré pour **Vercel** (`vercel.json`, `.vercelignore`), tandis que la base de données temps réel (**Cloud Firestore**), l'authentification (**Firebase Auth**) et **Google Analytics** (`G-CEX07JHQG2`) tournent sur votre projet Firebase **`site-web-bt`** :
 
-1. Dans la **Console Firebase** (`site-web-bt`), activez **Authentication (E-mail/Mot de passe)** et **Cloud Firestore**, puis créez votre compte administrateur et déployez les règles Firestore (`firebase deploy --only firestore:rules`).
+1. Dans la **Console Firebase** (`site-web-bt`), activez **Authentication (E-mail/Mot de passe)** et créez l'utilisateur `ngouyefama17@gmail.com` avec le mot de passe `Admin2026`, activez **Cloud Firestore**, puis publiez les règles de `firestore.rules`.
 2. Déployez le site sur **Vercel** :
    - **Via GitHub** : importez le dossier `baraka-transit` sur https://vercel.com/new (Framework Preset : *Other*, Build Command : vide, Output Directory : `.`), ou
    - **Via CLI** :

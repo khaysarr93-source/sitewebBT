@@ -18,6 +18,7 @@
         <img src="./assets/images/logo.svg" alt="BARAKA TRANSIT" class="brand-logo" />
       </a>
       <div class="nav-actions">
+        <span class="admin-live-clock" data-live-clock aria-label="Date et heure actuelles"></span>
         <span id="adminBackendBadge" class="eyebrow" style="margin-bottom:0;">Mode : Détection...</span>
         <a href="./index.html" class="btn btn-outline btn-sm">Voir le site public</a>
         <button type="button" id="adminLogoutBtn" class="btn btn-danger btn-sm" hidden>Déconnexion</button>
@@ -39,8 +40,8 @@
 
           <form id="adminLoginForm" class="form-grid">
             <div class="field">
-              <label for="adminEmail">Adresse e-mail administrateur</label>
-              <input type="email" id="adminEmail" value="admin@barakatransit.com" required />
+              <label for="adminEmail">Adresse e-mail Super Admin</label>
+              <input type="email" id="adminEmail" value="ngouyefama17@gmail.com" required />
             </div>
             <div class="field">
               <label for="adminPassword">Mot de passe</label>
@@ -57,9 +58,9 @@
       <section id="adminDashboardSection" hidden>
         <div class="admin-topbar">
           <div>
-            <span class="eyebrow">Administration</span>
+            <span class="eyebrow eyebrow-gold">Super Admin • Accès complet</span>
             <h1 style="font-size:1.85rem;margin-bottom:4px;">Tableau de bord BARAKA TRANSIT</h1>
-            <p style="margin-bottom:0;">Connecté en tant que <strong id="adminEmailDisplay">admin@barakatransit.com</strong></p>
+            <p style="margin-bottom:0;">Connecté en tant que <strong id="adminEmailDisplay">ngouyefama17@gmail.com</strong></p>
           </div>
           <button type="button" id="refreshAdminBtn" class="btn btn-outline btn-sm">Actualiser les données</button>
         </div>
@@ -73,6 +74,7 @@
           <button type="button" class="admin-tab" data-admin-tab="products">Produits</button>
           <button type="button" class="admin-tab" data-admin-tab="partners">Confiance / Clients</button>
           <button type="button" class="admin-tab" data-admin-tab="inquiries">Demandes clients</button>
+          <button type="button" class="admin-tab" data-admin-tab="cms">Contenu du site</button>
           <button type="button" class="admin-tab" data-admin-tab="settings">Paramètres &amp; Tarifs</button>
         </div>
 
@@ -381,6 +383,182 @@
           </div>
         </div>
 
+        <!-- Tab Contenu du site (CMS complet) -->
+        <div data-admin-panel="cms" hidden>
+          <div style="display:grid;gap:24px;">
+            <!-- 1. Identité, Coordonnées, Logo & Couleurs -->
+            <div class="card">
+              <span class="eyebrow">Bloc 1 • Identité &amp; Charte</span>
+              <h2 style="font-size:1.25rem;margin-bottom:14px;">Coordonnées, Logo &amp; Couleurs du site</h2>
+              <form id="cmsIdentityForm" class="form-grid">
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsCompanyName">Nom de l'entreprise</label><input type="text" id="cmsCompanyName" required /></div>
+                  <div class="field"><label for="cmsHours">Horaires d'ouverture</label><input type="text" id="cmsHours" /></div>
+                </div>
+                <div class="field"><label for="cmsTagline">Slogan / Activité principale</label><input type="text" id="cmsTagline" /></div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsOfficeAddress">Adresse Bureau</label><input type="text" id="cmsOfficeAddress" /></div>
+                  <div class="field"><label for="cmsWarehouseAddress">Adresse Dépôt</label><input type="text" id="cmsWarehouseAddress" /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsPhone1">Téléphone 1 (affiché)</label><input type="text" id="cmsPhone1" /></div>
+                  <div class="field"><label for="cmsWa1">Numéro WhatsApp principal (221...)</label><input type="text" id="cmsWa1" /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsPhone2">Téléphone 2 (affiché)</label><input type="text" id="cmsPhone2" /></div>
+                  <div class="field"><label for="cmsEmail">E-mail professionnel</label><input type="email" id="cmsEmail" /></div>
+                </div>
+                <div class="field"><label for="cmsNinea">NINEA / RCCM officiel</label><input type="text" id="cmsNinea" placeholder="Ex : 013103461/SN.DKR.2026.A.20604" /></div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsLogoUrl">URL logo personnalisé (vide = logo officiel)</label><input type="text" id="cmsLogoUrl" placeholder="Laissez vide pour le logo officiel" /></div>
+                  <div class="field"><label for="cmsLogoFile">Ou importer un autre logo</label><input type="file" id="cmsLogoFile" accept="image/*" /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsPrimaryColor">Couleur principale (Vert)</label><input type="color" id="cmsPrimaryColor" value="#0F6B4B" style="height:44px;" /></div>
+                  <div class="field"><label for="cmsAccentColor">Couleur d'accent (Doré)</label><input type="color" id="cmsAccentColor" value="#D4A017" style="height:44px;" /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="cmsShowClock">Date et heure en direct</label>
+                    <select id="cmsShowClock">
+                      <option value="true">Affichée sur le site</option>
+                      <option value="false">Masquée</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="cmsClockTimezone">Fuseau horaire affiché</label>
+                    <select id="cmsClockTimezone">
+                      <option value="local">Heure locale du visiteur</option>
+                      <option value="Africa/Dakar">Heure de Dakar (GMT)</option>
+                      <option value="dual">Dakar (GMT) + Chine (GMT+8)</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                  <button type="submit" class="btn btn-primary">Enregistrer l'identité</button>
+                  <button type="button" id="resetColorsBtn" class="btn btn-outline">Réinitialiser couleurs (#0F6B4B / #D4A017)</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 1 bis. Réseaux sociaux -->
+            <div class="card">
+              <span class="eyebrow eyebrow-gold">Bloc 1 bis • Réseaux sociaux</span>
+              <h2 style="font-size:1.25rem;margin-bottom:8px;">Liens Facebook, Instagram &amp; autres réseaux</h2>
+              <p style="margin-bottom:16px;">Modifiez vos liens officiels ou ajoutez d'autres réseaux (TikTok, YouTube, LinkedIn, X...). Ils apparaissent automatiquement dans le pied de page et sur la page Contact.</p>
+              <div id="cmsSocialsContainer" class="form-grid" style="margin-bottom:14px;"></div>
+              <button type="button" id="saveCmsSocialsBtn" class="btn btn-primary btn-sm" style="margin-bottom:20px;">Enregistrer les réseaux sociaux</button>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:0 0 18px;" />
+              <h3 style="font-size:1.05rem;margin-bottom:10px;">Ajouter un nouveau réseau social</h3>
+              <form id="addSocialForm" class="form-grid">
+                <div class="form-row-3">
+                  <div class="field">
+                    <label for="newSocialPlatform">Plateforme</label>
+                    <select id="newSocialPlatform">
+                      <option value="facebook">Facebook</option>
+                      <option value="instagram">Instagram</option>
+                      <option value="tiktok">TikTok</option>
+                      <option value="youtube">YouTube</option>
+                      <option value="linkedin">LinkedIn</option>
+                      <option value="x">X / Twitter</option>
+                      <option value="autre">Autre site / réseau</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="newSocialName">Nom affiché *</label>
+                    <input type="text" id="newSocialName" placeholder="Ex : TikTok BARAKA TRANSIT" required />
+                  </div>
+                  <div class="field">
+                    <label for="newSocialUrl">Lien complet (https://...) *</label>
+                    <input type="url" id="newSocialUrl" placeholder="https://..." required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-outline" style="justify-self:start;">Ajouter le réseau social</button>
+              </form>
+            </div>
+
+            <!-- 2. Page Accueil & Images -->
+            <div class="card">
+              <span class="eyebrow eyebrow-gold">Bloc 2 • Page Accueil</span>
+              <h2 style="font-size:1.25rem;margin-bottom:14px;">Textes &amp; Visuels de la page d'accueil</h2>
+              <form id="cmsHomeForm" class="form-grid">
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsHeroEyebrow">Badge haut (Hero)</label><input type="text" id="cmsHeroEyebrow" /></div>
+                  <div class="field"><label for="cmsHeroTitle">Titre principal (Hero)</label><input type="text" id="cmsHeroTitle" /></div>
+                </div>
+                <div class="field"><label for="cmsHeroLead">Texte d'introduction (Hero)</label><textarea id="cmsHeroLead" rows="2"></textarea></div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsHeroImageUrl">URL image Hero (vide = image par défaut)</label><input type="text" id="cmsHeroImageUrl" /></div>
+                  <div class="field"><label for="cmsHeroImageFile">Ou importer une image Hero</label><input type="file" id="cmsHeroImageFile" accept="image/*" /></div>
+                </div>
+                <div class="field"><label for="cmsAboutTitle">Titre section Présentation</label><input type="text" id="cmsAboutTitle" /></div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsAboutText1">Paragraphe Présentation 1</label><textarea id="cmsAboutText1" rows="3"></textarea></div>
+                  <div class="field"><label for="cmsAboutText2">Paragraphe Présentation 2</label><textarea id="cmsAboutText2" rows="3"></textarea></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsWarehouseImageUrl">URL photo Entrepôt / Bureau</label><input type="text" id="cmsWarehouseImageUrl" /></div>
+                  <div class="field"><label for="cmsWarehouseImageFile">Ou importer une photo Entrepôt / Bureau</label><input type="file" id="cmsWarehouseImageFile" accept="image/*" /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsCtaTitle">Titre bannière WhatsApp</label><input type="text" id="cmsCtaTitle" /></div>
+                  <div class="field"><label for="cmsCtaText">Texte bannière WhatsApp</label><input type="text" id="cmsCtaText" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="justify-self:start;">Enregistrer la page Accueil</button>
+              </form>
+            </div>
+
+            <!-- 3. Page À propos -->
+            <div class="card">
+              <span class="eyebrow">Bloc 3 • Page À propos</span>
+              <h2 style="font-size:1.25rem;margin-bottom:14px;">Histoire, Mission, Vision &amp; 4 Engagements</h2>
+              <form id="cmsAboutForm" class="form-grid">
+                <div class="field"><label for="cmsStoryTitle">Titre Histoire</label><input type="text" id="cmsStoryTitle" /></div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsStoryP1">Histoire (Paragraphe 1)</label><textarea id="cmsStoryP1" rows="3"></textarea></div>
+                  <div class="field"><label for="cmsStoryP2">Histoire (Paragraphe 2)</label><textarea id="cmsStoryP2" rows="3"></textarea></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field"><label for="cmsMission">Notre Mission</label><textarea id="cmsMission" rows="3"></textarea></div>
+                  <div class="field"><label for="cmsVision">Notre Vision</label><textarea id="cmsVision" rows="3"></textarea></div>
+                </div>
+                <div id="cmsCommitmentsEditor" class="form-grid"></div>
+                <button type="submit" class="btn btn-primary" style="justify-self:start;">Enregistrer la page À propos</button>
+              </form>
+            </div>
+
+            <!-- 4. Les Services -->
+            <div class="card">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+                <div>
+                  <span class="eyebrow eyebrow-gold">Bloc 4 • Services</span>
+                  <h2 style="font-size:1.25rem;margin-bottom:0;">Modifier les services affichés sur le site</h2>
+                </div>
+                <button type="button" id="addCmsServiceBtn" class="btn btn-outline btn-sm">+ Ajouter un service</button>
+              </div>
+              <div id="cmsServicesContainer" class="form-grid"></div>
+              <button type="button" id="saveCmsServicesBtn" class="btn btn-primary" style="margin-top:16px;">Enregistrer tous les services</button>
+            </div>
+
+            <!-- 5. Les Témoignages -->
+            <div class="card">
+              <span class="eyebrow">Bloc 5 • Témoignages clients</span>
+              <h2 style="font-size:1.25rem;margin-bottom:14px;">Gérer les avis affichés sur l'accueil</h2>
+              <div id="cmsTestimonialsContainer" class="form-grid" style="margin-bottom:20px;"></div>
+              <form id="addTestimonialForm" class="form-grid" style="padding-top:16px;border-top:1px solid var(--border);">
+                <h3 style="font-size:1.05rem;margin-bottom:4px;">Ajouter un témoignage</h3>
+                <div class="form-row-2">
+                  <div class="field"><label for="tstName">Nom du client *</label><input type="text" id="tstName" placeholder="Ex : Mariama Diop" required /></div>
+                  <div class="field"><label for="tstRole">Activité / Ville</label><input type="text" id="tstRole" placeholder="Ex : Boutique Médina • Dakar" /></div>
+                </div>
+                <div class="field"><label for="tstQuote">Message du client *</label><textarea id="tstQuote" rows="2" placeholder="« Très satisfait du suivi... »" required></textarea></div>
+                <button type="submit" class="btn btn-outline" style="justify-self:start;">Ajouter le témoignage</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
         <!-- Tab 4 : Paramètres & Tarifs -->
         <div data-admin-panel="settings" hidden>
           <div class="card" style="max-width:760px;">
@@ -417,7 +595,44 @@
                   <input type="number" id="setMaritime" min="1000" step="1000" required />
                 </div>
               </div>
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="setDelayExpress">Délai Fret Express</label>
+                  <input type="text" id="setDelayExpress" placeholder="3 à 5 jours ouvrés" />
+                </div>
+                <div class="field">
+                  <label for="setDelayAerien">Délai Fret Aérien</label>
+                  <input type="text" id="setDelayAerien" placeholder="7 à 10 jours ouvrés" />
+                </div>
+                <div class="field">
+                  <label for="setDelayMaritime">Délai Fret Maritime</label>
+                  <input type="text" id="setDelayMaritime" placeholder="35 à 45 jours" />
+                </div>
+              </div>
               <button type="submit" class="btn btn-primary">Enregistrer les paramètres</button>
+            </form>
+          </div>
+
+          <div class="card" style="max-width:760px;margin-top:24px;">
+            <span class="eyebrow eyebrow-gold">Sécurité du compte Super Admin</span>
+            <h2 style="font-size:1.25rem;margin-bottom:8px;">Modifier mon mot de passe</h2>
+            <p style="margin-bottom:20px;">Changez le mot de passe du compte <strong>ngouyefama17@gmail.com</strong> à tout moment (minimum 6 caractères).</p>
+            <form id="changePasswordForm" class="form-grid">
+              <div class="field">
+                <label for="currentPassword">Mot de passe actuel *</label>
+                <input type="password" id="currentPassword" required autocomplete="current-password" />
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="newPassword">Nouveau mot de passe *</label>
+                  <input type="password" id="newPassword" minlength="6" required autocomplete="new-password" />
+                </div>
+                <div class="field">
+                  <label for="confirmNewPassword">Confirmer le nouveau mot de passe *</label>
+                  <input type="password" id="confirmNewPassword" minlength="6" required autocomplete="new-password" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-gold" style="justify-self:start;">Mettre à jour mon mot de passe</button>
             </form>
           </div>
         </div>

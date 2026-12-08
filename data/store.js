@@ -101,8 +101,184 @@ function buildDefaultSteps(origin, mode) {
   ];
 }
 
+function getDefaultCms() {
+  return {
+    identity: {
+      companyName: "BARAKA TRANSIT",
+      tagline: "Transit, transport et accompagnement à l'importation depuis la Chine vers le Sénégal",
+      officeAddress: "Ouest Foire, Dakar",
+      warehouseAddress: "Parcelles Assainies Unité 17, Dakar",
+      phone1: "78 923 51 26",
+      phone2: "70 116 66 89",
+      whatsappPrimary: "221789235126",
+      whatsappSecondary: "221701166689",
+      email: "contact@barakatransit.com",
+      hours: "Lundi – Samedi : 08h30 – 18h30",
+      logoUrl: "",
+      primaryColor: "#0F6B4B",
+      accentColor: "#D4A017",
+      ninea: "013103461/SN.DKR.2026.A.20604",
+      showClock: true,
+      clockTimezone: "local"
+    },
+    socials: [
+      {
+        id: "SOC-FB",
+        name: "Facebook",
+        platform: "facebook",
+        url: "https://www.facebook.com/share/19H3vsqEY9/?mibextid=wwXIfr"
+      },
+      {
+        id: "SOC-IG",
+        name: "Instagram",
+        platform: "instagram",
+        url: "https://www.instagram.com/baraka_transit?stkn=dmh3N2s5bnF2cGl4"
+      }
+    ],
+    delays: {
+      express: "3 à 5 jours ouvrés",
+      aerien: "7 à 10 jours ouvrés",
+      maritime: "35 à 45 jours"
+    },
+    home: {
+      heroEyebrow: "Corridor Commercial Chine ↔ Sénégal",
+      heroTitle: "Votre partenaire fiable pour importer de la Chine vers le Sénégal",
+      heroLead: "BARAKA TRANSIT accompagne les commerçants, entreprises et particuliers sénégalais de l'achat sur Alibaba et 1688 jusqu'au dédouanement et à la livraison à Dakar : paiement fournisseurs en RMB, fret express, aérien et maritime sécurisé.",
+      heroImageUrl: "",
+      aboutTitle: "Un pont logistique sûr entre vos fournisseurs chinois et le marché sénégalais",
+      aboutText1: "Spécialisée dans le transit, le transport international et l'accompagnement à l'importation depuis la Chine vers le Sénégal, BARAKA TRANSIT simplifie chaque maillon de votre chaîne d'approvisionnement.",
+      aboutText2: "Que vous achetiez sur Alibaba, 1688 ou directement en usine, notre équipe gère vos règlements fournisseurs en CFA / RMB (Alipay, WeChat Pay), la réception et la vérification en Chine, l'expédition rapide et le dédouanement à Dakar.",
+      warehouseImageUrl: "",
+      ctaTitle: "Prêt à lancer votre prochaine importation depuis la Chine ?",
+      ctaText: "Échangez directement avec un conseiller BARAKA TRANSIT sur WhatsApp pour recevoir un devis rapide ou régler un fournisseur chinois dès aujourd'hui."
+    },
+    about: {
+      storyTitle: "Née pour rendre l'importation Chine–Sénégal simple, sûre et accessible",
+      storyP1: "BARAKA TRANSIT est une entreprise sénégalaise spécialisée dans le transit, le transport international et l'accompagnement global à l'importation depuis la Chine vers le Sénégal.",
+      storyP2: "Face aux difficultés rencontrées par les commerçants et entrepreneurs — barrière de la langue avec les usines chinoises, blocages de paiement en RMB, incertitude sur les délais et démarches douanières — nous avons bâti un dispositif intégré reliant directement les grands bassins industriels chinois (Guangzhou, Shenzhen, Yiwu) à Dakar.",
+      mission: "Offrir aux PME, boutiquiers, e-commerçants et particuliers du Sénégal un partenaire de confiance capable de gérer leurs achats en Chine, leurs règlements en RMB, l'acheminement multimodal et le dédouanement dans la plus grande sérénité.",
+      vision: "Devenir la référence sénégalaise du transit Chine–Afrique de l'Ouest en combinant présence humaine de proximité à Dakar, réseau fiable en Chine et outils numériques clairs pour le suivi et l'estimation des coûts.",
+      commitments: [
+        { title: "1. Sécurité des fonds & colis", text: "Traçabilité de vos règlements CFA / RMB et contrôle physique systématique des marchandises avant expédition." },
+        { title: "2. Clarté tarifaire", text: "Des devis détaillés avant tout engagement, sans frais dissimulés à l'arrivée au dépôt." },
+        { title: "3. Respect des délais", text: "Planification hebdomadaire des départs express, aériens et maritimes pour sécuriser vos stocks." },
+        { title: "4. Accompagnement humain", text: "Une équipe disponible au bureau d'Ouest Foire, au dépôt PA Unité 17 et sur WhatsApp 6j/7." }
+      ]
+    },
+    services: [
+      {
+        id: "SRV-01",
+        tag: "Service 01 • Sourcing",
+        title: "Achat de marchandises en Chine (Alibaba et 1688)",
+        summary: "Sélection de fournisseurs fiables, négociation des prix usine, vérification des fiches produits et passation de commande sécurisée.",
+        bullets: [
+          "Sourcing et vérification de la fiabilité du vendeur",
+          "Négociation des quantités, variantes et prix locaux",
+          "Réception et consolidation dans notre entrepôt en Chine"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, je souhaite passer une commande d'achat sur Alibaba / 1688."
+      },
+      {
+        id: "SRV-02",
+        tag: "Service 02 • Règlements",
+        title: "Paiement fournisseurs en Chine (CFA, RMB, Alipay et WeChat Pay)",
+        summary: "Conversion rapide et sécurisée de vos CFA en Yuan (RMB) pour régler instantanément vos fournisseurs chinois avec reçu justificatif.",
+        bullets: [
+          "Transferts instantanés via Alipay et WeChat Pay",
+          "Paiement direct de factures et comptes bancaires RMB",
+          "Capture de preuve de règlement envoyée immédiatement"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, je souhaite connaître le taux du jour pour payer un fournisseur en RMB (Alipay / WeChat Pay)."
+      },
+      {
+        id: "SRV-03",
+        tag: "Service 03 • 3 à 5 jours",
+        title: "Fret express Chine–Sénégal",
+        summary: "Acheminement prioritaire en 3 à 5 jours ouvrés pour vos colis urgents, échantillons commerciaux et commandes express.",
+        bullets: [
+          "Délai indicatif rapide : 3 à 5 jours ouvrés",
+          "Traitement prioritaire à l'embarquement et à l'arrivée",
+          "Retrait direct au dépôt Parcelles Assainies Unité 17"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, je veux envoyer un colis en Fret Express Chine–Sénégal."
+      },
+      {
+        id: "SRV-04",
+        tag: "Service 04 • 7 à 10 jours",
+        title: "Fret aérien Chine–Sénégal",
+        summary: "Expéditions aériennes régulières (7 à 10 jours ouvrés) pour les articles standard, téléphonie, électronique et cosmétiques.",
+        bullets: [
+          "Départs hebdomadaires depuis Guangzhou / Shenzhen",
+          "Prise en charge des marchandises normales et spéciales (batteries, liquides)",
+          "Facturation transparente au kilogramme réel ou volumétrique"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, je souhaite un devis pour du Fret Aérien Chine–Sénégal."
+      },
+      {
+        id: "SRV-05",
+        tag: "Service 05 • 35 à 45 jours",
+        title: "Fret maritime Chine–Sénégal",
+        summary: "Groupage LCL au mètre cube (CBM) ou conteneur complet pour vos équipements, mobiliers et achats de gros à coût optimisé.",
+        bullets: [
+          "Idéal pour meubles, machines, matériaux et gros volumes",
+          "Consolidation sécurisée de plusieurs fournisseurs dans un seul lot",
+          "Dépotage et gestion de sortie portuaire à Dakar"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, je souhaite expédier des marchandises par Fret Maritime (CBM) vers Dakar."
+      },
+      {
+        id: "SRV-06",
+        tag: "Service 06 • Coordination",
+        title: "Suivi des commandes et des fournisseurs",
+        summary: "Coordination directe avec vos usines et vendeurs en Chine, contrôle visuel et suivi en ligne de vos colis.",
+        bullets: [
+          "Relance des fournisseurs et suivi de fabrication",
+          "Contrôle visuel (photos / vidéos) et comptage à la réception",
+          "Numéro de suivi BARAKA TRANSIT consultable en ligne"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, je souhaite un suivi de commande fournisseur en Chine."
+      },
+      {
+        id: "SRV-07",
+        tag: "Service 07 • Clé en main",
+        title: "Accompagnement à l'importation et dédouanement",
+        summary: "Conseil aux importateurs et gestion complète des formalités douanières à l'AIBD et au Port de Dakar.",
+        bullets: [
+          "Conseil sur les produits adaptés et optimisation des coûts logistiques",
+          "Préparation des manifestes et documents douaniers",
+          "Dédouanement complet AIBD & Port Autonome de Dakar"
+        ],
+        waMessage: "Bonjour BARAKA TRANSIT, j'ai besoin d'un accompagnement à l'importation et au dédouanement."
+      }
+    ],
+    testimonials: [
+      {
+        id: "TST-1",
+        name: "Fatou Sarr",
+        role: "Boutique prêt-à-porter • Dakar Plateau",
+        quote: "« Grâce à BARAKA TRANSIT, je commande chaque mois mes articles sur 1688 sans souci de paiement. Je règle en CFA au bureau d'Ouest Foire et mes fournisseurs reçoivent le RMB dans l'heure via Alipay. »",
+        rating: 5
+      },
+      {
+        id: "TST-2",
+        name: "Mamadou Ndiaye",
+        role: "Accessoires & Électronique • Parcelles Assainies",
+        quote: "« Leur fret aérien est régulier et le suivi étape par étape est rassurant. Dès que le colis est dédouané, je reçois un message WhatsApp pour le récupérer facilement au dépôt Parcelles Assainies Unité 17. »",
+        rating: 5
+      },
+      {
+        id: "TST-3",
+        name: "Ibrahima Diallo",
+        role: "Équipement commercial • Pikine / Dakar",
+        quote: "« Pour nos équipements lourds en groupage maritime depuis Yiwu, l'accompagnement a été transparent du contrôle en entrepôt jusqu'à la sortie du Port de Dakar. Équipe sérieuse et disponible. »",
+        rating: 5
+      }
+    ]
+  };
+}
+
 function getSeedData() {
-  const initialPassword = process.env.ADMIN_PASSWORD || "Baraka2026!";
+  const initialPassword = process.env.ADMIN_PASSWORD || "Admin2026";
   const { salt, hash } = hashPassword(initialPassword);
 
   return {
@@ -114,10 +290,12 @@ function getSeedData() {
         aerien: 8500,
         aerienSpecialSurcharge: 1500,
         maritime: 240000
-      }
+      },
+      cms: getDefaultCms()
     },
     admin: {
-      email: "admin@barakatransit.com",
+      email: "ngouyefama17@gmail.com",
+      role: "super_admin",
       passwordSalt: salt,
       passwordHash: hash
     },
@@ -445,6 +623,28 @@ function readDb() {
     data.partners = getDefaultPartners();
     changed = true;
   }
+  if (!data.settings || !data.settings.cms) {
+    data.settings = data.settings || {};
+    data.settings.cms = getDefaultCms();
+    changed = true;
+  } else {
+    const defCms = getDefaultCms();
+    if (data.settings.cms.identity) {
+      if (typeof data.settings.cms.identity.showClock === "undefined") {
+        data.settings.cms.identity.showClock = true;
+        data.settings.cms.identity.clockTimezone = data.settings.cms.identity.clockTimezone || "local";
+        changed = true;
+      }
+      if (typeof data.settings.cms.identity.ninea === "undefined") {
+        data.settings.cms.identity.ninea = defCms.identity.ninea;
+        changed = true;
+      }
+    }
+    if (!Array.isArray(data.settings.cms.socials)) {
+      data.settings.cms.socials = defCms.socials;
+      changed = true;
+    }
+  }
   if (changed) writeDb(data);
   return data;
 }
@@ -494,6 +694,7 @@ function generatePartnerId(existingPartners) {
 module.exports = {
   readDb,
   writeDb,
+  hashPassword,
   verifyPassword,
   createToken,
   verifyToken,
@@ -501,5 +702,6 @@ module.exports = {
   generateProductId,
   generatePartnerId,
   buildDefaultSteps,
+  getDefaultCms,
   getDbPath
 };

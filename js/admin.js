@@ -338,6 +338,61 @@
       });
     }
 
+    function getEffectiveCms() {
+      const defaults = (window.BARAKA_CONFIG && window.BARAKA_CONFIG.defaultCms) || {};
+      const current = (state.settings && state.settings.cms) || {};
+      return {
+        identity: Object.assign({}, defaults.identity || {}, current.identity || {}),
+        socials: Array.isArray(current.socials) ? current.socials : defaults.socials || [],
+        delays: Object.assign({}, defaults.delays || {}, current.delays || {}),
+        home: Object.assign({}, defaults.home || {}, current.home || {}),
+        about: Object.assign({}, defaults.about || {}, current.about || {}),
+        services: Array.isArray(current.services) ? current.services : defaults.services || [],
+        testimonials: Array.isArray(current.testimonials) ? current.testimonials : defaults.testimonials || []
+      };
+    }
+
+    async function saveSettingsPayload(partial) {
+      const s = state.settings || {};
+      const existingCms = getEffectiveCms();
+      const nextCms = partial.cms
+        ? {
+            identity: Object.assign({}, existingCms.identity, partial.cms.identity || {}),
+            socials: Array.isArray(partial.cms.socials) ? partial.cms.socials : existingCms.socials,
+            delays: Object.assign({}, existingCms.delays, partial.cms.delays || {}),
+            home: Object.assign({}, existingCms.home, partial.cms.home || {}),
+            about: Object.assign({}, existingCms.about, partial.cms.about || {}),
+            services: Array.isArray(partial.cms.services) ? partial.cms.services : existingCms.services,
+            testimonials: Array.isArray(partial.cms.testimonials)
+              ? partial.cms.testimonials
+              : existingCms.testimonials
+          }
+        : existingCms;
+
+      const payload = {
+        foundedYear: partial.foundedYear || s.foundedYear || "2024",
+        rmbRateFcfa: Number(partial.rmbRateFcfa ?? s.rmbRateFcfa ?? 90),
+        rates: partial.rates || s.rates || {
+          express: 11500,
+          aerien: 8500,
+          aerienSpecialSurcharge: 1500,
+          maritime: 240000
+        },
+        cms: nextCms
+      };
+
+      if (useFirebase) {
+        const readyFb = await window.BARAKA_FIREBASE_READY;
+        await readyFb.saveSettings(payload);
+      } else {
+        await apiFetch("/api/admin/settings", {
+          method: "PUT",
+          body: JSON.stringify(payload)
+        });
+      }
+      return payload;
+    }
+
     function populateSettingsForm() {
       const s = state.settings;
       if (!s) return;
@@ -347,6 +402,201 @@
       document.getElementById("setAerien").value = (s.rates && s.rates.aerien) || 8500;
       document.getElementById("setSpecial").value = (s.rates && s.rates.aerienSpecialSurcharge) ?? 1500;
       document.getElementById("setMaritime").value = (s.rates && s.rates.maritime) || 240000;
+
+      const cms = getEffectiveCms();
+      const dExp = document.getElementById("setDelayExpress");
+      const dAer = document.getElementById("setDelayAerien");
+      const dMar = document.getElementById("setDelayMaritime");
+      if (dExp) dExp.value = cms.delays.express || "3 à 5 jours ouvrés";
+      if (dAer) dAer.value = cms.delays.aerien || "7 à 10 jours ouvrés";
+      if (dMar) dMar.value = cms.delays.maritime || "35 à 45 jours";
+    }
+
+    function renderCmsServicesEditor(services) {
+      const box = document.getElementById("cmsServicesContainer");
+      if (!box) return;
+      box.innerHTML = services
+        .map(function (srv, idx) {
+          return (
+            '<div class="order-item-card" data-cms-srv-idx="' + idx + '">' +
+              '<div class="order-item-head">' +
+                "<strong>Service #" + (idx + 1) + "</strong>" +
+                '<button type="button" class="btn btn-danger btn-sm" data-del-srv="' + idx + '">Supprimer</button>' +
+              "</div>" +
+              '<div class="form-grid">' +
+                '<div class="form-row-2">' +
+                  '<div class="field"><label>Badge / Tag</label><input type="text" data-srv-field="tag" value="' + escapeHtml(srv.tag || "") + '" /></div>' +
+                  '<div class="field"><label>Titre</label><input type="text" data-srv-field="title" value="' + escapeHtml(srv.title || "") + '" /></div>' +
+                "</div>" +
+                '<div class="field"><label>Résumé</label><textarea rows="2" data-srv-field="summary">' + escapeHtml(srv.summary || "") + "</textarea></div>" +
+                '<div class="field"><label>Points clés (un par ligne)</label><textarea rows="3" data-srv-field="bullets">' + escapeHtml((srv.bullets || []).join("\n")) + "</textarea></div>" +
+                '<div class="field"><label>Message WhatsApp pré-rempli</label><input type="text" data-srv-field="waMessage" value="' + escapeHtml(srv.waMessage || "") + '" /></div>' +
+              "</div>" +
+            "</div>"
+          );
+        })
+        .join("");
+
+      box.querySelectorAll("[data-del-srv]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = parseInt(btn.getAttribute("data-del-srv"), 10);
+          const cms = getEffectiveCms();
+          cms.services.splice(idx, 1);
+          renderCmsServicesEditor(cms.services);
+        });
+      });
+    }
+
+    function renderCmsSocialsEditor(socials) {
+      const box = document.getElementById("cmsSocialsContainer");
+      if (!box) return;
+      const platforms = [
+        { value: "facebook", label: "Facebook" },
+        { value: "instagram", label: "Instagram" },
+        { value: "tiktok", label: "TikTok" },
+        { value: "youtube", label: "YouTube" },
+        { value: "linkedin", label: "LinkedIn" },
+        { value: "x", label: "X / Twitter" },
+        { value: "autre", label: "Autre" }
+      ];
+      box.innerHTML =
+        (socials || [])
+          .map(function (soc, idx) {
+            const optsHtml = platforms
+              .map(function (p) {
+                const selected = (soc.platform || "autre") === p.value ? " selected" : "";
+                return '<option value="' + p.value + '"' + selected + ">" + escapeHtml(p.label) + "</option>";
+              })
+              .join("");
+            return (
+              '<div class="order-item-card" data-soc-idx="' + idx + '">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">' +
+                  '<strong>Réseau #' + (idx + 1) + " — " + escapeHtml(soc.name || "Réseau") + "</strong>" +
+                  '<button type="button" class="btn btn-danger btn-sm" data-del-soc="' + idx + '">Supprimer</button>' +
+                "</div>" +
+                '<div class="form-row-3">' +
+                  '<div class="field"><label>Plateforme</label><select data-soc-field="platform">' + optsHtml + "</select></div>" +
+                  '<div class="field"><label>Nom affiché</label><input type="text" data-soc-field="name" value="' + escapeHtml(soc.name || "") + '" /></div>' +
+                  '<div class="field"><label>URL complète</label><input type="url" data-soc-field="url" value="' + escapeHtml(soc.url || "") + '" /></div>' +
+                "</div>" +
+              "</div>"
+            );
+          })
+          .join("") || "<p>Aucun réseau social enregistré.</p>";
+
+      box.querySelectorAll("[data-del-soc]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          const idx = parseInt(btn.getAttribute("data-del-soc"), 10);
+          const cms = getEffectiveCms();
+          cms.socials.splice(idx, 1);
+          try {
+            await saveSettingsPayload({ cms: { socials: cms.socials } });
+            showToast("Réseau social supprimé.");
+            await loadOverview();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      });
+    }
+
+    function renderCmsTestimonialsEditor(testimonials) {
+      const box = document.getElementById("cmsTestimonialsContainer");
+      if (!box) return;
+      box.innerHTML =
+        testimonials
+          .map(function (t, idx) {
+            return (
+              '<div class="order-item-card" style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">' +
+                "<div>" +
+                  "<strong>" + escapeHtml(t.name) + "</strong> — <small>" + escapeHtml(t.role || "") + "</small>" +
+                  '<p style="margin:6px 0 0;font-size:0.9rem;">' + escapeHtml(t.quote) + "</p>" +
+                "</div>" +
+                '<button type="button" class="btn btn-danger btn-sm" data-del-tst="' + idx + '">Supprimer</button>' +
+              "</div>"
+            );
+          })
+          .join("") || "<p>Aucun témoignage enregistré.</p>";
+
+      box.querySelectorAll("[data-del-tst]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          const idx = parseInt(btn.getAttribute("data-del-tst"), 10);
+          const cms = getEffectiveCms();
+          cms.testimonials.splice(idx, 1);
+          try {
+            await saveSettingsPayload({ cms: { testimonials: cms.testimonials } });
+            showToast("Témoignage supprimé.");
+            await loadOverview();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      });
+    }
+
+    function populateCmsForms() {
+      const cms = getEffectiveCms();
+      if (!document.getElementById("cmsCompanyName")) return;
+
+      document.getElementById("cmsCompanyName").value = cms.identity.companyName || "";
+      document.getElementById("cmsHours").value = cms.identity.hours || "";
+      document.getElementById("cmsTagline").value = cms.identity.tagline || "";
+      document.getElementById("cmsOfficeAddress").value = cms.identity.officeAddress || "";
+      document.getElementById("cmsWarehouseAddress").value = cms.identity.warehouseAddress || "";
+      document.getElementById("cmsPhone1").value = cms.identity.phone1 || "";
+      document.getElementById("cmsWa1").value = cms.identity.whatsappPrimary || "";
+      document.getElementById("cmsPhone2").value = cms.identity.phone2 || "";
+      document.getElementById("cmsEmail").value = cms.identity.email || "";
+      const nineaEl = document.getElementById("cmsNinea");
+      if (nineaEl) {
+        nineaEl.value = cms.identity.ninea || "";
+      }
+      document.getElementById("cmsLogoUrl").value = cms.identity.logoUrl || "";
+      document.getElementById("cmsPrimaryColor").value = cms.identity.primaryColor || "#0F6B4B";
+      document.getElementById("cmsAccentColor").value = cms.identity.accentColor || "#D4A017";
+      const showClockEl = document.getElementById("cmsShowClock");
+      if (showClockEl) {
+        showClockEl.value = cms.identity.showClock === false ? "false" : "true";
+      }
+      const clockTzEl = document.getElementById("cmsClockTimezone");
+      if (clockTzEl) {
+        clockTzEl.value = cms.identity.clockTimezone || "local";
+      }
+
+      document.getElementById("cmsHeroEyebrow").value = cms.home.heroEyebrow || "";
+      document.getElementById("cmsHeroTitle").value = cms.home.heroTitle || "";
+      document.getElementById("cmsHeroLead").value = cms.home.heroLead || "";
+      document.getElementById("cmsHeroImageUrl").value = cms.home.heroImageUrl || "";
+      document.getElementById("cmsAboutTitle").value = cms.home.aboutTitle || "";
+      document.getElementById("cmsAboutText1").value = cms.home.aboutText1 || "";
+      document.getElementById("cmsAboutText2").value = cms.home.aboutText2 || "";
+      document.getElementById("cmsWarehouseImageUrl").value = cms.home.warehouseImageUrl || "";
+      document.getElementById("cmsCtaTitle").value = cms.home.ctaTitle || "";
+      document.getElementById("cmsCtaText").value = cms.home.ctaText || "";
+
+      document.getElementById("cmsStoryTitle").value = cms.about.storyTitle || "";
+      document.getElementById("cmsStoryP1").value = cms.about.storyP1 || "";
+      document.getElementById("cmsStoryP2").value = cms.about.storyP2 || "";
+      document.getElementById("cmsMission").value = cms.about.mission || "";
+      document.getElementById("cmsVision").value = cms.about.vision || "";
+
+      const commitBox = document.getElementById("cmsCommitmentsEditor");
+      if (commitBox) {
+        commitBox.innerHTML = (cms.about.commitments || [])
+          .map(function (c, i) {
+            return (
+              '<div class="form-row-2" data-commit-idx="' + i + '">' +
+                '<div class="field"><label>Engagement ' + (i + 1) + ' — Titre</label><input type="text" data-commit-title value="' + escapeHtml(c.title || "") + '" /></div>' +
+                '<div class="field"><label>Engagement ' + (i + 1) + ' — Texte</label><input type="text" data-commit-text value="' + escapeHtml(c.text || "") + '" /></div>' +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+
+      renderCmsSocialsEditor(cms.socials || []);
+      renderCmsServicesEditor(cms.services || []);
+      renderCmsTestimonialsEditor(cms.testimonials || []);
     }
 
     async function loadOverview() {
@@ -379,6 +629,7 @@
       renderPartnersTable();
       renderInquiriesTable();
       populateSettingsForm();
+      populateCmsForms();
     }
 
     loginForm.addEventListener("submit", async function (event) {
@@ -487,32 +738,310 @@
 
     document.getElementById("settingsForm").addEventListener("submit", async function (event) {
       event.preventDefault();
-      const payload = {
-        foundedYear: document.getElementById("setFoundedYear").value.trim(),
-        rmbRateFcfa: Number(document.getElementById("setRmbRate").value),
-        rates: {
-          express: Number(document.getElementById("setExpress").value),
-          aerien: Number(document.getElementById("setAerien").value),
-          aerienSpecialSurcharge: Number(document.getElementById("setSpecial").value),
-          maritime: Number(document.getElementById("setMaritime").value)
-        }
-      };
       try {
-        if (useFirebase) {
-          const readyFb = await window.BARAKA_FIREBASE_READY;
-          await readyFb.saveSettings(payload);
-        } else {
-          await apiFetch("/api/admin/settings", {
-            method: "PUT",
-            body: JSON.stringify(payload)
-          });
-        }
+        await saveSettingsPayload({
+          foundedYear: document.getElementById("setFoundedYear").value.trim(),
+          rmbRateFcfa: Number(document.getElementById("setRmbRate").value),
+          rates: {
+            express: Number(document.getElementById("setExpress").value),
+            aerien: Number(document.getElementById("setAerien").value),
+            aerienSpecialSurcharge: Number(document.getElementById("setSpecial").value),
+            maritime: Number(document.getElementById("setMaritime").value)
+          },
+          cms: {
+            delays: {
+              express: document.getElementById("setDelayExpress").value.trim(),
+              aerien: document.getElementById("setDelayAerien").value.trim(),
+              maritime: document.getElementById("setDelayMaritime").value.trim()
+            }
+          }
+        });
         showToast("Paramètres et tarifs enregistrés avec succès.");
         await loadOverview();
       } catch (err) {
         showToast(err.message, true);
       }
     });
+
+    // Gestionnaires CMS (Contenu du site complet)
+    const resetColorsBtn = document.getElementById("resetColorsBtn");
+    if (resetColorsBtn) {
+      resetColorsBtn.addEventListener("click", function () {
+        document.getElementById("cmsPrimaryColor").value = "#0F6B4B";
+        document.getElementById("cmsAccentColor").value = "#D4A017";
+      });
+    }
+
+    const cmsIdentityForm = document.getElementById("cmsIdentityForm");
+    if (cmsIdentityForm) {
+      cmsIdentityForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const fileInput = document.getElementById("cmsLogoFile");
+          const file = fileInput && fileInput.files && fileInput.files[0];
+          let logoUrl = document.getElementById("cmsLogoUrl").value.trim();
+          if (file) logoUrl = await compressImageFile(file);
+
+          await saveSettingsPayload({
+            cms: {
+              identity: {
+                companyName: document.getElementById("cmsCompanyName").value.trim(),
+                hours: document.getElementById("cmsHours").value.trim(),
+                tagline: document.getElementById("cmsTagline").value.trim(),
+                officeAddress: document.getElementById("cmsOfficeAddress").value.trim(),
+                warehouseAddress: document.getElementById("cmsWarehouseAddress").value.trim(),
+                phone1: document.getElementById("cmsPhone1").value.trim(),
+                whatsappPrimary: document.getElementById("cmsWa1").value.replace(/\D+/g, ""),
+                phone2: document.getElementById("cmsPhone2").value.trim(),
+                email: document.getElementById("cmsEmail").value.trim(),
+                ninea: (document.getElementById("cmsNinea")?.value || "").trim(),
+                logoUrl,
+                primaryColor: document.getElementById("cmsPrimaryColor").value,
+                accentColor: document.getElementById("cmsAccentColor").value,
+                showClock: (document.getElementById("cmsShowClock")?.value || "true") !== "false",
+                clockTimezone: document.getElementById("cmsClockTimezone")?.value || "local"
+              }
+            }
+          });
+          showToast("Identité, coordonnées et couleurs mises à jour sur tout le site.");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const cmsHomeForm = document.getElementById("cmsHomeForm");
+    if (cmsHomeForm) {
+      cmsHomeForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const heroFile = document.getElementById("cmsHeroImageFile").files[0];
+          let heroImageUrl = document.getElementById("cmsHeroImageUrl").value.trim();
+          if (heroFile) heroImageUrl = await compressImageFile(heroFile);
+
+          const whFile = document.getElementById("cmsWarehouseImageFile").files[0];
+          let warehouseImageUrl = document.getElementById("cmsWarehouseImageUrl").value.trim();
+          if (whFile) warehouseImageUrl = await compressImageFile(whFile);
+
+          await saveSettingsPayload({
+            cms: {
+              home: {
+                heroEyebrow: document.getElementById("cmsHeroEyebrow").value.trim(),
+                heroTitle: document.getElementById("cmsHeroTitle").value.trim(),
+                heroLead: document.getElementById("cmsHeroLead").value.trim(),
+                heroImageUrl,
+                aboutTitle: document.getElementById("cmsAboutTitle").value.trim(),
+                aboutText1: document.getElementById("cmsAboutText1").value.trim(),
+                aboutText2: document.getElementById("cmsAboutText2").value.trim(),
+                warehouseImageUrl,
+                ctaTitle: document.getElementById("cmsCtaTitle").value.trim(),
+                ctaText: document.getElementById("cmsCtaText").value.trim()
+              }
+            }
+          });
+          showToast("Page d'accueil mise à jour avec succès.");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const cmsAboutForm = document.getElementById("cmsAboutForm");
+    if (cmsAboutForm) {
+      cmsAboutForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const commitments = Array.from(document.querySelectorAll("[data-commit-idx]")).map(function (row) {
+            return {
+              title: row.querySelector("[data-commit-title]").value.trim(),
+              text: row.querySelector("[data-commit-text]").value.trim()
+            };
+          });
+
+          await saveSettingsPayload({
+            cms: {
+              about: {
+                storyTitle: document.getElementById("cmsStoryTitle").value.trim(),
+                storyP1: document.getElementById("cmsStoryP1").value.trim(),
+                storyP2: document.getElementById("cmsStoryP2").value.trim(),
+                mission: document.getElementById("cmsMission").value.trim(),
+                vision: document.getElementById("cmsVision").value.trim(),
+                commitments
+              }
+            }
+          });
+          showToast("Page À propos mise à jour avec succès.");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const addCmsServiceBtn = document.getElementById("addCmsServiceBtn");
+    if (addCmsServiceBtn) {
+      addCmsServiceBtn.addEventListener("click", function () {
+        const cms = getEffectiveCms();
+        const nextNum = cms.services.length + 1;
+        cms.services.push({
+          id: "SRV-" + String(nextNum).padStart(2, "0"),
+          tag: "Service " + String(nextNum).padStart(2, "0"),
+          title: "Nouveau service",
+          summary: "Description du service...",
+          bullets: ["Point clé 1", "Point clé 2"],
+          waMessage: "Bonjour BARAKA TRANSIT, je souhaite obtenir un devis."
+        });
+        renderCmsServicesEditor(cms.services);
+      });
+    }
+
+    const saveCmsServicesBtn = document.getElementById("saveCmsServicesBtn");
+    if (saveCmsServicesBtn) {
+      saveCmsServicesBtn.addEventListener("click", async function () {
+        try {
+          const services = Array.from(document.querySelectorAll("[data-cms-srv-idx]")).map(function (card, i) {
+            const bulletsRaw = card.querySelector("[data-srv-field='bullets']").value || "";
+            return {
+              id: "SRV-" + String(i + 1).padStart(2, "0"),
+              tag: card.querySelector("[data-srv-field='tag']").value.trim(),
+              title: card.querySelector("[data-srv-field='title']").value.trim(),
+              summary: card.querySelector("[data-srv-field='summary']").value.trim(),
+              bullets: bulletsRaw
+                .split(/\r?\n/)
+                .map(function (line) {
+                  return line.trim();
+                })
+                .filter(Boolean),
+              waMessage: card.querySelector("[data-srv-field='waMessage']").value.trim()
+            };
+          });
+          await saveSettingsPayload({ cms: { services } });
+          showToast("Liste des services mise à jour sur le site.");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const saveCmsSocialsBtn = document.getElementById("saveCmsSocialsBtn");
+    if (saveCmsSocialsBtn) {
+      saveCmsSocialsBtn.addEventListener("click", async function () {
+        try {
+          const cards = Array.from(document.querySelectorAll("#cmsSocialsContainer [data-soc-idx]"));
+          const socials = [];
+          for (let i = 0; i < cards.length; i++) {
+            const card = cards[i];
+            const platform = card.querySelector("[data-soc-field='platform']").value || "autre";
+            const name = card.querySelector("[data-soc-field='name']").value.trim() || platform;
+            const url = card.querySelector("[data-soc-field='url']").value.trim();
+            if (!url) continue;
+            if (!/^https?:\/\//i.test(url)) {
+              throw new Error("Chaque URL de réseau social doit commencer par http:// ou https://.");
+            }
+            socials.push({
+              id: "SOC-" + String(i + 1).padStart(2, "0"),
+              platform,
+              name,
+              url
+            });
+          }
+          await saveSettingsPayload({ cms: { socials } });
+          showToast("Réseaux sociaux mis à jour sur tout le site.");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const addSocialForm = document.getElementById("addSocialForm");
+    if (addSocialForm) {
+      addSocialForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const platform = document.getElementById("newSocialPlatform").value || "autre";
+          const name = document.getElementById("newSocialName").value.trim();
+          const url = document.getElementById("newSocialUrl").value.trim();
+          if (!name || !/^https?:\/\//i.test(url)) {
+            throw new Error("Renseignez un nom et une URL valide commençant par https:// ou http://.");
+          }
+          const cms = getEffectiveCms();
+          cms.socials.push({
+            id: "SOC-" + String(Date.now()).slice(-5),
+            platform,
+            name,
+            url
+          });
+          await saveSettingsPayload({ cms: { socials: cms.socials } });
+          addSocialForm.reset();
+          showToast("Nouveau réseau social ajouté sur le site !");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const addTstForm = document.getElementById("addTestimonialForm");
+    if (addTstForm) {
+      addTstForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const cms = getEffectiveCms();
+          cms.testimonials.unshift({
+            id: "TST-" + String(Date.now()).slice(-4),
+            name: document.getElementById("tstName").value.trim(),
+            role: document.getElementById("tstRole").value.trim() || "Client BARAKA TRANSIT • Dakar",
+            quote: document.getElementById("tstQuote").value.trim(),
+            rating: 5
+          });
+          await saveSettingsPayload({ cms: { testimonials: cms.testimonials } });
+          addTstForm.reset();
+          showToast("Témoignage ajouté sur la page d'accueil !");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const changePasswordForm = document.getElementById("changePasswordForm");
+    if (changePasswordForm) {
+      changePasswordForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const currentPassword = document.getElementById("currentPassword").value || "";
+        const newPassword = document.getElementById("newPassword").value || "";
+        const confirmNewPassword = document.getElementById("confirmNewPassword").value || "";
+
+        if (newPassword.length < 6) {
+          showToast("Le nouveau mot de passe doit contenir au moins 6 caractères.", true);
+          return;
+        }
+        if (newPassword !== confirmNewPassword) {
+          showToast("La confirmation du nouveau mot de passe ne correspond pas.", true);
+          return;
+        }
+
+        try {
+          if (useFirebase) {
+            const readyFb = await window.BARAKA_FIREBASE_READY;
+            await readyFb.changeAdminPassword(currentPassword, newPassword);
+          } else {
+            await apiFetch("/api/admin/change-password", {
+              method: "POST",
+              body: JSON.stringify({ currentPassword, newPassword })
+            });
+          }
+          changePasswordForm.reset();
+          showToast("Mot de passe Super Admin modifié avec succès.");
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
 
     // Modale d'édition complète d'un colis
     const editModal = document.getElementById("editShipmentModal");
@@ -629,6 +1158,7 @@
 
       const receiptNum = "REC-" + s.code;
       const issuedDate = formatShortDate();
+      const cmsId = (getEffectiveCms().identity) || {};
       const amountVal = Number(s.amountFcfa) || 0;
       const amountStr = amountVal > 0 ? fmtMoney.format(amountVal) + " FCFA" : "À confirmer selon devis";
       const payStatus = s.paymentStatus || "À régler au retrait";
@@ -637,11 +1167,12 @@
         '<div class="receipt-sheet">' +
           '<div class="receipt-head">' +
             '<div style="display:flex;align-items:center;gap:14px;">' +
-              '<img src="./assets/images/logo.svg" alt="BARAKA TRANSIT" style="height:48px;width:auto;" />' +
+              '<img src="' + escapeHtml(cmsId.logoUrl || "./assets/images/logo.svg") + '" alt="BARAKA TRANSIT" style="height:48px;width:auto;" />' +
               '<div style="font-size:0.84rem;color:var(--muted);">' +
-                "<div><strong>Bureau :</strong> Ouest Foire, Dakar</div>" +
-                "<div><strong>Dépôt :</strong> Parcelles Assainies Unité 17, Dakar</div>" +
-                "<div><strong>Tél :</strong> 78 923 51 26 / 70 116 66 89 • contact@barakatransit.com</div>" +
+                "<div><strong>Bureau :</strong> " + escapeHtml(cmsId.officeAddress || "Ouest Foire, Dakar") + "</div>" +
+                "<div><strong>Dépôt :</strong> " + escapeHtml(cmsId.warehouseAddress || "Parcelles Assainies Unité 17, Dakar") + "</div>" +
+                "<div><strong>Tél :</strong> " + escapeHtml(cmsId.phone1 || "78 923 51 26") + " / " + escapeHtml(cmsId.phone2 || "70 116 66 89") + " • " + escapeHtml(cmsId.email || "contact@barakatransit.com") + "</div>" +
+                (cmsId.ninea ? "<div><strong>NINEA / RCCM :</strong> " + escapeHtml(cmsId.ninea) + "</div>" : "") +
               "</div>" +
             "</div>" +
             '<div style="text-align:right;">' +

@@ -34,6 +34,7 @@
       </div>
       <div class="top-strip-items">
         <a class="top-strip-item" href="mailto:contact@barakatransit.com">contact@barakatransit.com</a>
+        <span class="top-strip-item top-strip-clock" data-live-clock aria-label="Date et heure actuelles"></span>
       </div>
     </div>
   </div>
@@ -45,15 +46,18 @@
       </a>
       <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
         <a href="./index.html" class="nav-link">Accueil</a>
+        <a href="./apropos.html" class="nav-link">À propos</a>
         <a href="./services.html" class="nav-link active">Nos services</a>
         <a href="./produits.html" class="nav-link">Produits</a>
         <a href="./tarifs.html" class="nav-link">Nos tarifs</a>
         <a href="./suivi.html" class="nav-link">Suivi de colis</a>
-        <a href="./apropos.html" class="nav-link">À propos</a>
         <a href="./contact.html" class="nav-link">Contact</a>
       </nav>
       <div class="nav-actions">
-        <a href="#" class="btn btn-primary btn-sm" data-wa-message="Bonjour BARAKA TRANSIT, je souhaite plus d'informations sur vos services d'importation.">WhatsApp</a>
+        <a href="./admin.html" class="btn btn-outline btn-sm nav-admin-link" title="Espace Super Admin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Admin
+        </a>
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navLinks">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
@@ -79,7 +83,7 @@
           <p class="section-subtitle">Que vous ayez besoin d'un simple transport ou d'un accompagnement intégral de A à Z, BARAKA TRANSIT prend le relais avec rigueur.</p>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2" data-services-full>
           <!-- 1 -->
           <article class="card reveal">
             <div class="card-icon">
@@ -181,7 +185,7 @@
         </div>
 
         <!-- Service 7 Pleine Largeur -->
-        <article class="card reveal" style="margin-top:28px;border-color:rgba(15,107,75,0.35);background:linear-gradient(120deg,#FFFFFF 0%,#F2F8F5 100%);">
+        <article id="staticService7Card" class="card reveal" style="margin-top:28px;border-color:rgba(15,107,75,0.35);background:linear-gradient(120deg,#FFFFFF 0%,#F2F8F5 100%);">
           <div class="split-grid" style="gap:32px;">
             <div>
               <span class="card-tag">Service 07 • Clé en main</span>
@@ -260,12 +264,12 @@
           <div class="footer-title">Navigation</div>
           <ul class="footer-links">
             <li><a href="./index.html">Accueil</a></li>
+            <li><a href="./apropos.html">À propos</a></li>
             <li><a href="./services.html">Nos services</a></li>
             <li><a href="./produits.html">Produits</a></li>
             <li><a href="./commande.html">Bon de commande Chine</a></li>
             <li><a href="./tarifs.html">Nos tarifs</a></li>
             <li><a href="./suivi.html">Suivi de colis</a></li>
-            <li><a href="./apropos.html">À propos</a></li>
             <li><a href="./contact.html">Contact</a></li>
           </ul>
         </div>

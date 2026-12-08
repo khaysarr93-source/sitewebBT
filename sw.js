@@ -1,7 +1,7 @@
 /**
  * BARAKA TRANSIT — Service Worker (PWA & chargement rapide hors ligne partiel)
  */
-const CACHE_NAME = "baraka-transit-v5";
+const CACHE_NAME = "baraka-transit-v10";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -56,8 +56,13 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.endsWith("/admin.html")) return;
 
-  // Stratégie Network-First pour les pages HTML
-  if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
+  // Stratégie Network-First pour les pages HTML, styles CSS et scripts JS
+  if (
+    req.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".js")
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {

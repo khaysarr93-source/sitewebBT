@@ -9,7 +9,7 @@ const store = require("./data/store");
 
 const ROOT = __dirname;
 const PORT = parseInt(process.env.PORT || "3000", 10);
-const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -188,7 +188,11 @@ async function handleApi(req, res, urlPath) {
     }
 
     const token = store.createToken(db.admin.email);
-    return sendJson(res, 200, { token, email: db.admin.email });
+    return sendJson(res, 200, {
+      token,
+      email: db.admin.email,
+      role: db.admin.role || "super_admin"
+    });
   }
 
   // 5. Routes Admin protégées
@@ -197,6 +201,32 @@ async function handleApi(req, res, urlPath) {
     if (!adminUser) return;
 
     const db = store.readDb();
+
+    if (method === "POST" && urlPath === "/api/admin/change-password") {
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { error: "Corps JSON invalide." });
+      }
+
+      const currentPassword = String(body.currentPassword || "");
+      const newPassword = String(body.newPassword || "");
+
+      if (!store.verifyPassword(currentPassword, db.admin.passwordSalt, db.admin.passwordHash)) {
+        return sendJson(res, 401, { error: "Mot de passe actuel incorrect." });
+      }
+      if (newPassword.length < 6) {
+        return sendJson(res, 400, { error: "Le nouveau mot de passe doit contenir au moins 6 caractères." });
+      }
+
+      const nextCreds = store.hashPassword(newPassword);
+      db.admin.passwordSalt = nextCreds.salt;
+      db.admin.passwordHash = nextCreds.hash;
+      db.admin.updatedAt = new Date().toISOString();
+      store.writeDb(db);
+      return sendJson(res, 200, { ok: true, email: db.admin.email });
+    }
 
     if (method === "GET" && urlPath === "/api/admin/overview") {
       const shipments = db.shipments || [];
@@ -214,6 +244,7 @@ async function handleApi(req, res, urlPath) {
       };
       return sendJson(res, 200, {
         stats,
+        admin: { email: db.admin.email, role: db.admin.role || "super_admin" },
         settings: db.settings,
         shipments,
         inquiries,
@@ -397,6 +428,22 @@ async function handleApi(req, res, urlPath) {
         return sendJson(res, 400, { error: "Valeurs tarifaires invalides." });
       }
 
+      const existingCms = db.settings.cms || store.getDefaultCms();
+      let nextCms = existingCms;
+      if (body.cms && typeof body.cms === "object") {
+        nextCms = {
+          identity: Object.assign({}, existingCms.identity, body.cms.identity || {}),
+          socials: Array.isArray(body.cms.socials) ? body.cms.socials : existingCms.socials,
+          delays: Object.assign({}, existingCms.delays, body.cms.delays || {}),
+          home: Object.assign({}, existingCms.home, body.cms.home || {}),
+          about: Object.assign({}, existingCms.about, body.cms.about || {}),
+          services: Array.isArray(body.cms.services) ? body.cms.services : existingCms.services,
+          testimonials: Array.isArray(body.cms.testimonials)
+            ? body.cms.testimonials
+            : existingCms.testimonials
+        };
+      }
+
       db.settings = {
         foundedYear,
         rmbRateFcfa,
@@ -405,7 +452,8 @@ async function handleApi(req, res, urlPath) {
           aerien,
           aerienSpecialSurcharge,
           maritime
-        }
+        },
+        cms: nextCms
       };
       store.writeDb(db);
       return sendJson(res, 200, { settings: db.settings });
@@ -613,7 +661,11 @@ function serveStatic(req, res, urlPath) {
     }
 
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+    const headers = { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" };
+    if (ext === ".html" || ext === ".css" || ext === ".js") {
+      headers["Cache-Control"] = "no-cache";
+    }
+    res.writeHead(200, headers);
     res.end(content);
   });
 }

@@ -283,6 +283,84 @@ textarea {
   flex-shrink: 0;
 }
 
+.top-strip-clock {
+  background: rgba(212, 160, 23, 0.14);
+  border: 1px solid rgba(212, 160, 23, 0.32);
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.top-strip-clock .clock-sep {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.top-strip-clock .clock-time {
+  color: var(--gold-light);
+  font-weight: 700;
+}
+
+.top-strip-socials {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.top-social-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(212, 160, 23, 0.38);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.top-social-btn svg {
+  color: var(--gold-light);
+}
+
+.top-social-btn:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--black);
+}
+
+.top-social-btn:hover svg {
+  color: var(--black);
+}
+
+.admin-live-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-live-clock .clock-time {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.clock-hidden {
+  display: none !important;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -301,7 +379,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   min-height: 76px;
 }
 
@@ -320,16 +398,19 @@ textarea {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 
 .nav-link {
   position: relative;
-  padding: 10px 13px;
+  padding: 10px 11px;
   font-size: 0.93rem;
   font-weight: 600;
   color: var(--charcoal);
   border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color var(--transition), background-color var(--transition);
 }
 
@@ -345,8 +426,8 @@ textarea {
 .nav-link.active::after {
   content: "";
   position: absolute;
-  left: 13px;
-  right: 13px;
+  left: 11px;
+  right: 11px;
   bottom: 4px;
   height: 2.5px;
   border-radius: 99px;
@@ -357,6 +438,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .menu-toggle {
@@ -1323,6 +1405,54 @@ tbody tr:hover {
   color: rgba(255, 255, 255, 0.6);
 }
 
+.footer-legal-id {
+  color: var(--gold-light);
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-top: 10px;
+  margin-bottom: 12px;
+  letter-spacing: 0.01em;
+}
+
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 160, 23, 0.35);
+  color: var(--white);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: transform var(--transition), background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.social-pill:hover {
+  transform: translateY(-2px);
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--black);
+}
+
+.social-links-light .social-pill {
+  background: var(--green-soft);
+  border-color: rgba(15, 107, 75, 0.25);
+  color: var(--green-dark);
+}
+
+.social-links-light .social-pill:hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
+}
+
 /* ==========================================================================
    Floating WhatsApp Button
    ========================================================================== */
@@ -1412,8 +1542,30 @@ tbody tr:hover {
     padding: 60px 0;
   }
 
-  .top-strip {
+  .top-strip-inner {
+    justify-content: center;
+    padding: 6px 0;
+  }
+
+  .top-strip-item:not(.top-strip-clock):not(.top-strip-socials) {
     display: none;
+  }
+
+  .top-social-btn {
+    padding: 5px 8px;
+  }
+
+  .top-social-btn span {
+    display: none;
+  }
+
+  .top-strip-clock {
+    font-size: 0.78rem;
+  }
+
+  .admin-live-clock {
+    font-size: 0.74rem;
+    padding: 5px 9px;
   }
 
   .grid-2,
@@ -1442,8 +1594,13 @@ tbody tr:hover {
     padding: 32px 24px;
   }
 
-  .nav-actions .btn {
+  .nav-actions .btn:not(.nav-admin-link) {
     display: none;
+  }
+
+  .nav-admin-link {
+    padding: 8px 11px;
+    font-size: 0.82rem;
   }
 
   .whatsapp-float span {
@@ -1650,6 +1807,7 @@ tbody tr:hover {
   .tracking-search-card,
   .site-footer,
   .whatsapp-float,
+  .admin-live-clock,
   .no-print {
     display: none !important;
   }
