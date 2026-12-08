@@ -107,7 +107,7 @@
     }
 
     function formatClockParts(now, tz) {
-      const dateOpts = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
+      const dateOpts = { weekday: "short", day: "numeric", month: "short", year: "numeric" };
       const timeOpts = { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false };
       if (tz && tz !== "local") {
         dateOpts.timeZone = tz;
@@ -120,9 +120,9 @@
         timeStr = new Intl.DateTimeFormat("fr-FR", timeOpts).format(now);
       } catch {
         dateStr = new Intl.DateTimeFormat("fr-FR", {
-          weekday: "long",
+          weekday: "short",
           day: "numeric",
-          month: "long",
+          month: "short",
           year: "numeric"
         }).format(now);
         timeStr = new Intl.DateTimeFormat("fr-FR", {
