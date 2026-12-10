@@ -503,5 +503,47 @@ window.BARAKA_CONFIG = {
         rating: 5
       }
     ]
-  }
+  },
+
+  permissionLabels: {
+    overview: "Vue d'ensemble (Tableau de bord)",
+    shipments: "Gestion des colis & Reçus PDF",
+    products: "Catalogue Produits",
+    partners: "Confiance / Clients",
+    inquiries: "Demandes & Devis clients",
+    cms: "Contenu du site & Réseaux sociaux",
+    settings: "Paramètres publics & Tarifs",
+    users: "Utilisateurs & Rôles"
+  },
+
+  defaultRoles: [
+    {
+      id: "super_admin",
+      name: "Super Administrateur",
+      description: "Accès complet à toutes les sections, paramètres et gestion des utilisateurs.",
+      permissions: ["overview", "shipments", "products", "partners", "inquiries", "cms", "settings", "users"],
+      system: true
+    },
+    {
+      id: "gestionnaire_colis",
+      name: "Gestionnaire Colis & Logistique",
+      description: "Création et suivi des colis, génération de reçus et traitement des demandes clients.",
+      permissions: ["overview", "shipments", "inquiries"],
+      system: false
+    },
+    {
+      id: "commercial",
+      name: "Commercial & Catalogue",
+      description: "Gestion du catalogue produits, des partenaires « Confiance » et des devis clients.",
+      permissions: ["overview", "products", "partners", "inquiries"],
+      system: false
+    },
+    {
+      id: "editeur_site",
+      name: "Éditeur Contenu & Réseaux",
+      description: "Modification des textes, images, services, témoignages, réseaux sociaux et catalogue.",
+      permissions: ["overview", "cms", "products", "partners"],
+      system: false
+    }
+  ]
 };

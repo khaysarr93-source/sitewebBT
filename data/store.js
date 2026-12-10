@@ -7,6 +7,50 @@ const path = require("path");
 const crypto = require("crypto");
 
 const DEFAULT_DB_PATH = path.join(__dirname, "db.json");
+const SUPER_ADMIN_EMAIL = "ngouyefama17@gmail.com";
+const ALL_PERMISSIONS = [
+  "overview",
+  "shipments",
+  "products",
+  "partners",
+  "inquiries",
+  "cms",
+  "settings",
+  "users"
+];
+
+function getDefaultRoles() {
+  return [
+    {
+      id: "super_admin",
+      name: "Super Administrateur",
+      description: "Accès complet à toutes les sections, paramètres et gestion des utilisateurs.",
+      permissions: ALL_PERMISSIONS.slice(),
+      system: true
+    },
+    {
+      id: "gestionnaire_colis",
+      name: "Gestionnaire Colis & Logistique",
+      description: "Création et suivi des colis, génération de reçus et traitement des demandes clients.",
+      permissions: ["overview", "shipments", "inquiries"],
+      system: false
+    },
+    {
+      id: "commercial",
+      name: "Commercial & Catalogue",
+      description: "Gestion du catalogue produits, des partenaires « Confiance » et des devis clients.",
+      permissions: ["overview", "products", "partners", "inquiries"],
+      system: false
+    },
+    {
+      id: "editeur_site",
+      name: "Éditeur Contenu & Réseaux",
+      description: "Modification des textes, images, services, témoignages, réseaux sociaux et catalogue.",
+      permissions: ["overview", "cms", "products", "partners"],
+      system: false
+    }
+  ];
+}
 
 function getDbPath() {
   return process.env.BARAKA_DB_PATH ? path.resolve(process.env.BARAKA_DB_PATH) : DEFAULT_DB_PATH;
@@ -280,6 +324,7 @@ function getDefaultCms() {
 function getSeedData() {
   const initialPassword = process.env.ADMIN_PASSWORD || "Admin2026";
   const { salt, hash } = hashPassword(initialPassword);
+  const nowIso = new Date().toISOString();
 
   return {
     settings: {
@@ -294,11 +339,25 @@ function getSeedData() {
       cms: getDefaultCms()
     },
     admin: {
-      email: "ngouyefama17@gmail.com",
+      email: SUPER_ADMIN_EMAIL,
       role: "super_admin",
       passwordSalt: salt,
       passwordHash: hash
     },
+    roles: getDefaultRoles(),
+    users: [
+      {
+        id: "USR-001",
+        name: "Super Admin BARAKA TRANSIT",
+        email: SUPER_ADMIN_EMAIL,
+        roleId: "super_admin",
+        active: true,
+        isProtected: true,
+        passwordSalt: salt,
+        passwordHash: hash,
+        createdAt: nowIso
+      }
+    ],
     shipments: [
       {
         code: "BRK-2026-001",
@@ -645,6 +704,28 @@ function readDb() {
       changed = true;
     }
   }
+  if (!Array.isArray(data.roles) || data.roles.length === 0) {
+    data.roles = getDefaultRoles();
+    changed = true;
+  }
+  if (!Array.isArray(data.users) || data.users.length === 0) {
+    const adminCreds = data.admin || {};
+    const fallbackCreds = hashPassword(process.env.ADMIN_PASSWORD || "Admin2026");
+    data.users = [
+      {
+        id: "USR-001",
+        name: "Super Admin BARAKA TRANSIT",
+        email: String(adminCreds.email || SUPER_ADMIN_EMAIL).toLowerCase(),
+        roleId: "super_admin",
+        active: true,
+        isProtected: true,
+        passwordSalt: adminCreds.passwordSalt || fallbackCreds.salt,
+        passwordHash: adminCreds.passwordHash || fallbackCreds.hash,
+        createdAt: new Date().toISOString()
+      }
+    ];
+    changed = true;
+  }
   if (changed) writeDb(data);
   return data;
 }
@@ -691,7 +772,99 @@ function generatePartnerId(existingPartners) {
   }
 }
 
+function generateUserId(existingUsers) {
+  const existing = new Set((existingUsers || []).map((u) => String(u.id).toUpperCase()));
+  let num = 1 + (existingUsers || []).length;
+  while (true) {
+    const candidate = `USR-${String(num).padStart(3, "0")}`;
+    if (!existing.has(candidate)) return candidate;
+    num += 1;
+  }
+}
+
+function generateRoleId(name, existingRoles) {
+  const base =
+    String(name || "role")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "role";
+  const existing = new Set((existingRoles || []).map((r) => String(r.id).toLowerCase()));
+  if (!existing.has(base)) return base;
+  let i = 2;
+  while (existing.has(`${base}_${i}`)) {
+    i += 1;
+  }
+  return `${base}_${i}`;
+}
+
+function resolveUserAccess(db, email) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  if (!cleanEmail || !db) return null;
+  const users = Array.isArray(db.users) ? db.users : [];
+  const roles = Array.isArray(db.roles) && db.roles.length ? db.roles : getDefaultRoles();
+  const user = users.find((u) => String(u.email || "").toLowerCase() === cleanEmail);
+  if (!user || user.active === false) return null;
+
+  const isSuper = cleanEmail === SUPER_ADMIN_EMAIL || user.roleId === "super_admin";
+  const role =
+    roles.find((r) => r.id === user.roleId) ||
+    (isSuper
+      ? roles.find((r) => r.id === "super_admin") || {
+          id: "super_admin",
+          name: "Super Administrateur",
+          permissions: ALL_PERMISSIONS.slice(),
+          system: true
+        }
+      : { id: user.roleId || "custom", name: "Rôle personnalisé", permissions: ["overview"], system: false });
+
+  const permissions = isSuper
+    ? ALL_PERMISSIONS.slice()
+    : Array.from(
+        new Set(
+          (Array.isArray(role.permissions) ? role.permissions : []).filter((p) =>
+            ALL_PERMISSIONS.includes(p)
+          )
+        )
+      );
+
+  return { user, role, permissions };
+}
+
+function sanitizeUser(user, roles) {
+  if (!user) return null;
+  const roleList = Array.isArray(roles) && roles.length ? roles : getDefaultRoles();
+  const isSuper =
+    String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL || user.roleId === "super_admin";
+  const role = roleList.find((r) => r.id === user.roleId);
+  const permissions = isSuper
+    ? ALL_PERMISSIONS.slice()
+    : role && Array.isArray(role.permissions)
+    ? role.permissions.slice()
+    : ["overview"];
+  return {
+    id: user.id,
+    name: user.name || "",
+    email: user.email,
+    roleId: user.roleId || "super_admin",
+    roleName: (role && role.name) || (isSuper ? "Super Administrateur" : "Utilisateur"),
+    active: user.active !== false,
+    isProtected: Boolean(user.isProtected) || String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL,
+    permissions,
+    createdAt: user.createdAt || null,
+    updatedAt: user.updatedAt || null
+  };
+}
+
 module.exports = {
+  SUPER_ADMIN_EMAIL,
+  ALL_PERMISSIONS,
+  getDefaultRoles,
+  resolveUserAccess,
+  sanitizeUser,
+  generateUserId,
+  generateRoleId,
   readDb,
   writeDb,
   hashPassword,

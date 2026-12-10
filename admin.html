@@ -40,8 +40,8 @@
 
           <form id="adminLoginForm" class="form-grid">
             <div class="field">
-              <label for="adminEmail">Adresse e-mail Super Admin</label>
-              <input type="email" id="adminEmail" value="ngouyefama17@gmail.com" required />
+              <label for="adminEmail">Adresse e-mail</label>
+              <input type="email" id="adminEmail" placeholder="exemple@barakatransit.com" value="ngouyefama17@gmail.com" required />
             </div>
             <div class="field">
               <label for="adminPassword">Mot de passe</label>
@@ -58,7 +58,7 @@
       <section id="adminDashboardSection" hidden>
         <div class="admin-topbar">
           <div>
-            <span class="eyebrow eyebrow-gold">Super Admin • Accès complet</span>
+            <span class="eyebrow eyebrow-gold" id="adminRoleBadge">Super Admin • Accès complet</span>
             <h1 style="font-size:1.85rem;margin-bottom:4px;">Tableau de bord BARAKA TRANSIT</h1>
             <p style="margin-bottom:0;">Connecté en tant que <strong id="adminEmailDisplay">ngouyefama17@gmail.com</strong></p>
           </div>
@@ -75,6 +75,7 @@
           <button type="button" class="admin-tab" data-admin-tab="partners">Confiance / Clients</button>
           <button type="button" class="admin-tab" data-admin-tab="inquiries">Demandes clients</button>
           <button type="button" class="admin-tab" data-admin-tab="cms">Contenu du site</button>
+          <button type="button" class="admin-tab" data-admin-tab="users">Utilisateurs &amp; Rôles</button>
           <button type="button" class="admin-tab" data-admin-tab="settings">Paramètres &amp; Tarifs</button>
         </div>
 
@@ -559,9 +560,99 @@
           </div>
         </div>
 
+        <!-- Tab : Utilisateurs & Rôles -->
+        <div data-admin-panel="users" hidden>
+          <div style="display:grid;gap:24px;">
+            <div class="card">
+              <span class="eyebrow eyebrow-gold">Comptes équipe</span>
+              <h2 style="font-size:1.25rem;margin-bottom:8px;">Créer un utilisateur</h2>
+              <p style="margin-bottom:16px;">Créez un compte pour un collaborateur et attribuez-lui un rôle avec des accès précis (colis, catalogue produits, contenu, etc.).</p>
+              <form id="createUserForm" class="form-grid">
+                <div class="form-row-3">
+                  <div class="field">
+                    <label for="userFullName">Nom complet *</label>
+                    <input type="text" id="userFullName" placeholder="Ex : Moussa Diop" required />
+                  </div>
+                  <div class="field">
+                    <label for="userEmail">Adresse e-mail *</label>
+                    <input type="email" id="userEmail" placeholder="agent@barakatransit.com" required />
+                  </div>
+                  <div class="field">
+                    <label for="userPassword">Mot de passe initial *</label>
+                    <input type="password" id="userPassword" minlength="6" placeholder="Minimum 6 caractères" required />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="userRoleSelect">Rôle attribué *</label>
+                    <select id="userRoleSelect" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="userActiveSelect">Statut du compte</label>
+                    <select id="userActiveSelect">
+                      <option value="true">Actif (connexion autorisée)</option>
+                      <option value="false">Désactivé</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="justify-self:start;">Créer l'utilisateur</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h2 style="font-size:1.25rem;margin-bottom:14px;">Utilisateurs enregistrés</h2>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Nom</th>
+                      <th>E-mail</th>
+                      <th>Rôle</th>
+                      <th>Statut</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="usersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="eyebrow">Contrôle d'accès (RBAC)</span>
+              <h2 style="font-size:1.25rem;margin-bottom:8px;">Créer ou modifier un rôle</h2>
+              <p style="margin-bottom:16px;">Définissez des rôles personnalisés et cochez les sections autorisées dans la console Admin.</p>
+              <form id="roleForm" class="form-grid" style="margin-bottom:24px;">
+                <input type="hidden" id="editRoleId" value="" />
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="roleName">Nom du rôle *</label>
+                    <input type="text" id="roleName" placeholder="Ex : Agent Dépôt Unité 17" required />
+                  </div>
+                  <div class="field">
+                    <label for="roleDescription">Description</label>
+                    <input type="text" id="roleDescription" placeholder="Ex : Gère les réceptions et retraits de colis" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Permissions autorisées *</label>
+                  <div id="rolePermissionsCheckboxes" class="perm-grid"></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                  <button type="submit" id="saveRoleBtn" class="btn btn-primary">Créer le rôle</button>
+                  <button type="button" id="cancelRoleEditBtn" class="btn btn-outline" hidden>Annuler la modification</button>
+                </div>
+              </form>
+
+              <h3 style="font-size:1.05rem;margin-bottom:12px;">Rôles configurés</h3>
+              <div id="rolesListContainer" class="form-grid"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Tab 4 : Paramètres & Tarifs -->
         <div data-admin-panel="settings" hidden>
-          <div class="card" style="max-width:760px;">
+          <div class="card" id="publicSettingsCard" style="max-width:760px;">
             <h2 style="font-size:1.25rem;margin-bottom:8px;">Paramètres publics &amp; Tarifs en direct</h2>
             <p style="margin-bottom:20px;">Les modifications enregistrées ici mettent automatiquement à jour le site public (page Accueil, À propos, grille Nos tarifs, simulateur et convertisseur RMB).</p>
             <form id="settingsForm" class="form-grid">
@@ -613,10 +704,10 @@
             </form>
           </div>
 
-          <div class="card" style="max-width:760px;margin-top:24px;">
-            <span class="eyebrow eyebrow-gold">Sécurité du compte Super Admin</span>
+          <div class="card" id="changePasswordCard" style="max-width:760px;margin-top:24px;">
+            <span class="eyebrow eyebrow-gold">Sécurité du compte</span>
             <h2 style="font-size:1.25rem;margin-bottom:8px;">Modifier mon mot de passe</h2>
-            <p style="margin-bottom:20px;">Changez le mot de passe du compte <strong>ngouyefama17@gmail.com</strong> à tout moment (minimum 6 caractères).</p>
+            <p style="margin-bottom:20px;">Changez votre mot de passe personnel à tout moment (minimum 6 caractères).</p>
             <form id="changePasswordForm" class="form-grid">
               <div class="field">
                 <label for="currentPassword">Mot de passe actuel *</label>

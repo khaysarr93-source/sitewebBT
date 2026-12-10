@@ -2,7 +2,7 @@
  * BARAKA TRANSIT — Intégration Firebase (Analytics, Cloud Firestore & Firebase Auth)
  * Projet Firebase : site-web-bt
  */
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {
   getAnalytics,
   isSupported as isAnalyticsSupported,
@@ -23,6 +23,7 @@ import {
 import {
   getAuth,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
   EmailAuthProvider,
@@ -31,6 +32,40 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 const SUPER_ADMIN_EMAIL = "ngouyefama17@gmail.com";
+const ALL_PERMISSIONS = [
+  "overview",
+  "shipments",
+  "products",
+  "partners",
+  "inquiries",
+  "cms",
+  "settings",
+  "users"
+];
+
+function formatFirebaseAuthError(err) {
+  const code = (err && err.code) || "";
+  switch (code) {
+    case "auth/network-request-failed":
+      return "Connexion bloquée vers Firebase Auth. Vérifiez que la date/heure Windows est réglée en automatique et qu'aucun bloqueur/VPN ne coupe Google Firebase.";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "E-mail ou mot de passe incorrect.";
+    case "auth/email-already-in-use":
+      return "Cette adresse e-mail possède déjà un compte Firebase Auth.";
+    case "auth/weak-password":
+      return "Le mot de passe doit contenir au moins 6 caractères.";
+    case "auth/too-many-requests":
+      return "Trop de tentatives. Patientez quelques instants avant de réessayer.";
+    case "auth/operation-not-allowed":
+      return "La méthode de connexion E-mail/Mot de passe n'est pas activée dans Firebase Console.";
+    case "auth/unauthorized-domain":
+      return "Ce domaine n'est pas encore autorisé dans Firebase Console → Authentication → Authorized domains.";
+    default:
+      return (err && err.message) || "Erreur Firebase.";
+  }
+}
 
 const firebaseConfig = {
   apiKey: "AIzaSyCD8j1smEnL2YZ4wcrhpuWqVCIjmq-stZY",
@@ -261,14 +296,194 @@ const api = {
     return cleanId;
   },
 
+  async listRoles() {
+    if (!db) return [];
+    const snap = await getDocs(collection(db, "roles"));
+    const items = snap.docs.map((d) => d.data());
+    if (items.length === 0 && window.BARAKA_CONFIG && Array.isArray(window.BARAKA_CONFIG.defaultRoles)) {
+      return window.BARAKA_CONFIG.defaultRoles.slice();
+    }
+    return items;
+  },
+
+  async getRoleById(roleId) {
+    if (!db || !roleId) return null;
+    const snap = await getDoc(doc(db, "roles", String(roleId)));
+    if (snap.exists()) return snap.data();
+    const defRoles = (window.BARAKA_CONFIG && window.BARAKA_CONFIG.defaultRoles) || [];
+    return defRoles.find((r) => r.id === roleId) || null;
+  },
+
+  async saveRole(role) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const cleanId = String(role.id || "")
+      .trim()
+      .toLowerCase();
+    const record = {
+      id: cleanId,
+      name: String(role.name || "Rôle").trim(),
+      description: String(role.description || "").trim(),
+      permissions:
+        cleanId === "super_admin"
+          ? ALL_PERMISSIONS.slice()
+          : Array.from(new Set((role.permissions || []).filter((p) => ALL_PERMISSIONS.includes(p)))),
+      system: Boolean(role.system) || cleanId === "super_admin"
+    };
+    await setDoc(doc(db, "roles", cleanId), record, { merge: true });
+    return record;
+  },
+
+  async deleteRole(roleId) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const cleanId = String(roleId || "").trim();
+    if (cleanId === "super_admin") {
+      throw new Error("Ce rôle système ne peut pas être supprimé.");
+    }
+    await deleteDoc(doc(db, "roles", cleanId));
+    return cleanId;
+  },
+
+  async listUsers() {
+    if (!db) return [];
+    const snap = await getDocs(collection(db, "users"));
+    return snap.docs.map((d) => d.data());
+  },
+
+  async getUserProfile(email) {
+    if (!db || !email) return null;
+    const lowerEmail = String(email).trim().toLowerCase();
+    const snap = await getDoc(doc(db, "users", lowerEmail));
+    return snap.exists() ? snap.data() : null;
+  },
+
+  async resolveAuthUserProfile(firebaseUser) {
+    if (!firebaseUser || !firebaseUser.email) return null;
+    const lowerEmail = String(firebaseUser.email).trim().toLowerCase();
+    const roles = await api.listRoles();
+    if (lowerEmail === SUPER_ADMIN_EMAIL) {
+      let profile = await api.getUserProfile(lowerEmail);
+      if (!profile) {
+        profile = {
+          id: "USR-001",
+          name: "Super Admin BARAKA TRANSIT",
+          email: lowerEmail,
+          roleId: "super_admin",
+          active: true,
+          isProtected: true,
+          createdAt: new Date().toISOString()
+        };
+        if (db) {
+          await setDoc(doc(db, "users", lowerEmail), profile, { merge: true });
+        }
+      }
+      return Object.assign({}, profile, {
+        roleId: "super_admin",
+        roleName: "Super Administrateur",
+        permissions: ALL_PERMISSIONS.slice(),
+        isProtected: true
+      });
+    }
+
+    const profile = await api.getUserProfile(lowerEmail);
+    if (!profile || profile.active === false) {
+      return null;
+    }
+    const role = roles.find((r) => r.id === profile.roleId) || (await api.getRoleById(profile.roleId));
+    const permissions =
+      profile.roleId === "super_admin"
+        ? ALL_PERMISSIONS.slice()
+        : (role && Array.isArray(role.permissions) ? role.permissions : ["overview"]);
+    return Object.assign({}, profile, {
+      roleName: (role && role.name) || profile.roleId || "Utilisateur",
+      permissions
+    });
+  },
+
+  async createUser(payload) {
+    if (!db || !auth) throw new Error("Firebase non initialisé.");
+    const email = String(payload.email || "").trim().toLowerCase();
+    const name = String(payload.name || "").trim();
+    const password = String(payload.password || "");
+    const roleId = String(payload.roleId || "gestionnaire_colis").trim();
+    const active = payload.active !== false;
+
+    if (!name || !email) throw new Error("Nom et e-mail requis.");
+    if (password.length < 6) throw new Error("Le mot de passe doit contenir au moins 6 caractères.");
+
+    const existing = await api.getUserProfile(email);
+    if (existing) throw new Error("Un utilisateur avec cette adresse e-mail existe déjà.");
+
+    let tempApp = null;
+    try {
+      tempApp = initializeApp(firebaseConfig, "baraka-user-creator-" + Date.now());
+      const tempAuth = getAuth(tempApp);
+      await createUserWithEmailAndPassword(tempAuth, email, password);
+      await signOut(tempAuth);
+    } catch (err) {
+      if (!err || err.code !== "auth/email-already-in-use") {
+        throw new Error(formatFirebaseAuthError(err));
+      }
+    } finally {
+      if (tempApp) {
+        await deleteApp(tempApp).catch(() => {});
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const record = {
+      id: "USR-" + String(Date.now()).slice(-4),
+      name,
+      email,
+      roleId,
+      active,
+      isProtected: email === SUPER_ADMIN_EMAIL,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+    await setDoc(doc(db, "users", email), record, { merge: true });
+    return record;
+  },
+
+  async updateUser(email, updates) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const lowerEmail = String(email || "").trim().toLowerCase();
+    if (lowerEmail === SUPER_ADMIN_EMAIL) {
+      if (updates.active === false) {
+        throw new Error("Impossible de désactiver le Super Admin principal.");
+      }
+      if (updates.roleId && updates.roleId !== "super_admin") {
+        throw new Error("Impossible de modifier le rôle du Super Admin principal.");
+      }
+    }
+    const patch = Object.assign({}, updates, { updatedAt: new Date().toISOString() });
+    await setDoc(doc(db, "users", lowerEmail), patch, { merge: true });
+    return Object.assign({ email: lowerEmail }, patch);
+  },
+
+  async deleteUser(email) {
+    if (!db) throw new Error("Firestore non initialisé.");
+    const lowerEmail = String(email || "").trim().toLowerCase();
+    if (lowerEmail === SUPER_ADMIN_EMAIL) {
+      throw new Error("Le Super Admin principal ne peut pas être supprimé.");
+    }
+    await deleteDoc(doc(db, "users", lowerEmail));
+    return lowerEmail;
+  },
+
   async signInAdmin(email, password) {
     if (!auth) throw new Error("Firebase Auth non initialisé.");
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    if (String(cred.user.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL) {
-      await signOut(auth);
-      throw new Error("Accès réservé au compte Super Admin (" + SUPER_ADMIN_EMAIL + ").");
+    let cred;
+    try {
+      cred = await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
     }
-    return cred.user;
+    const profile = await api.resolveAuthUserProfile(cred.user);
+    if (!profile) {
+      await signOut(auth);
+      throw new Error("Compte non autorisé ou désactivé par l'administrateur.");
+    }
+    return profile;
   },
 
   async changeAdminPassword(currentPassword, newPassword) {
@@ -279,9 +494,13 @@ const api = {
       throw new Error("Le nouveau mot de passe doit contenir au moins 6 caractères.");
     }
     const user = auth.currentUser;
-    const credential = EmailAuthProvider.credential(user.email, currentPassword);
-    await reauthenticateWithCredential(user, credential);
-    await updatePassword(user, newPassword);
+    try {
+      const credential = EmailAuthProvider.credential(user.email, currentPassword);
+      await reauthenticateWithCredential(user, credential);
+      await updatePassword(user, newPassword);
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
     return { ok: true, email: user.email };
   },
 
@@ -293,18 +512,19 @@ const api = {
   getCurrentAdmin() {
     if (!auth) return Promise.resolve(null);
     if (auth.currentUser) {
-      return Promise.resolve(
-        String(auth.currentUser.email || "").toLowerCase() === SUPER_ADMIN_EMAIL
-          ? auth.currentUser
-          : null
-      );
+      return api.resolveAuthUserProfile(auth.currentUser).catch(() => null);
     }
     return new Promise((resolve) => {
-      const unsub = onAuthStateChanged(auth, (user) => {
+      const unsub = onAuthStateChanged(auth, async (user) => {
         unsub();
-        if (user && String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL) {
-          resolve(user);
-        } else {
+        if (!user) {
+          resolve(null);
+          return;
+        }
+        try {
+          const profile = await api.resolveAuthUserProfile(user);
+          resolve(profile);
+        } catch {
           resolve(null);
         }
       });
@@ -314,6 +534,31 @@ const api = {
   async seedInitialDataIfEmpty() {
     if (!db || !window.BARAKA_CONFIG) return false;
     const cfg = window.BARAKA_CONFIG;
+    if (Array.isArray(cfg.defaultRoles)) {
+      const roleSnap = await getDocs(collection(db, "roles"));
+      if (roleSnap.empty) {
+        for (const r of cfg.defaultRoles) {
+          await api.saveRole(r);
+        }
+      }
+    }
+    const superSnap = await getDoc(doc(db, "users", SUPER_ADMIN_EMAIL));
+    if (!superSnap.exists()) {
+      await setDoc(
+        doc(db, "users", SUPER_ADMIN_EMAIL),
+        {
+          id: "USR-001",
+          name: "Super Admin BARAKA TRANSIT",
+          email: SUPER_ADMIN_EMAIL,
+          roleId: "super_admin",
+          active: true,
+          isProtected: true,
+          createdAt: new Date().toISOString()
+        },
+        { merge: true }
+      );
+    }
+
     const existingSettings = await api.getSettings();
     if (!existingSettings) {
       await api.saveSettings({

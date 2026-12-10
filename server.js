@@ -74,7 +74,21 @@ function requireAdmin(req, res) {
     sendJson(res, 401, { error: "Session expirée ou invalide." });
     return null;
   }
-  return payload;
+  const db = store.readDb();
+  const access = store.resolveUserAccess(db, payload.email);
+  if (!access) {
+    sendJson(res, 401, { error: "Compte désactivé ou session invalide." });
+    return null;
+  }
+  return access;
+}
+
+function requirePerm(access, perm, res) {
+  if (!access || !Array.isArray(access.permissions) || !access.permissions.includes(perm)) {
+    sendJson(res, 403, { error: "Accès refusé : permission insuffisante (" + perm + ")." });
+    return false;
+  }
+  return true;
 }
 
 function formatShortFrenchDate() {
@@ -178,27 +192,42 @@ async function handleApi(req, res, urlPath) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const db = store.readDb();
+    const users = Array.isArray(db.users) ? db.users : [];
+    const targetUser = users.find((u) => String(u.email || "").toLowerCase() === email);
 
-    if (
-      !db.admin ||
-      email !== String(db.admin.email).toLowerCase() ||
-      !store.verifyPassword(password, db.admin.passwordSalt, db.admin.passwordHash)
-    ) {
+    if (!targetUser) {
+      return sendJson(res, 401, { error: "Identifiants incorrects." });
+    }
+    if (targetUser.active === false) {
+      return sendJson(res, 403, {
+        error: "Ce compte utilisateur est désactivé. Contactez l'administrateur."
+      });
+    }
+    if (!store.verifyPassword(password, targetUser.passwordSalt, targetUser.passwordHash)) {
       return sendJson(res, 401, { error: "Identifiants incorrects." });
     }
 
-    const token = store.createToken(db.admin.email);
+    const access = store.resolveUserAccess(db, targetUser.email);
+    if (!access) {
+      return sendJson(res, 403, { error: "Accès refusé." });
+    }
+
+    const token = store.createToken(targetUser.email);
     return sendJson(res, 200, {
       token,
-      email: db.admin.email,
-      role: db.admin.role || "super_admin"
+      email: targetUser.email,
+      name: targetUser.name || "",
+      role: access.role.id,
+      roleName: access.role.name,
+      permissions: access.permissions,
+      user: store.sanitizeUser(targetUser, db.roles)
     });
   }
 
   // 5. Routes Admin protégées
   if (urlPath.startsWith("/api/admin/")) {
-    const adminUser = requireAdmin(req, res);
-    if (!adminUser) return;
+    const adminAccess = requireAdmin(req, res);
+    if (!adminAccess) return;
 
     const db = store.readDb();
 
@@ -212,8 +241,12 @@ async function handleApi(req, res, urlPath) {
 
       const currentPassword = String(body.currentPassword || "");
       const newPassword = String(body.newPassword || "");
+      const targetUser = (db.users || []).find((u) => u.id === adminAccess.user.id);
+      if (!targetUser) {
+        return sendJson(res, 404, { error: "Utilisateur introuvable." });
+      }
 
-      if (!store.verifyPassword(currentPassword, db.admin.passwordSalt, db.admin.passwordHash)) {
+      if (!store.verifyPassword(currentPassword, targetUser.passwordSalt, targetUser.passwordHash)) {
         return sendJson(res, 401, { error: "Mot de passe actuel incorrect." });
       }
       if (newPassword.length < 6) {
@@ -221,14 +254,24 @@ async function handleApi(req, res, urlPath) {
       }
 
       const nextCreds = store.hashPassword(newPassword);
-      db.admin.passwordSalt = nextCreds.salt;
-      db.admin.passwordHash = nextCreds.hash;
-      db.admin.updatedAt = new Date().toISOString();
+      targetUser.passwordSalt = nextCreds.salt;
+      targetUser.passwordHash = nextCreds.hash;
+      targetUser.updatedAt = new Date().toISOString();
+      if (
+        db.admin &&
+        String(targetUser.email || "").toLowerCase() === String(db.admin.email || "").toLowerCase()
+      ) {
+        db.admin.passwordSalt = nextCreds.salt;
+        db.admin.passwordHash = nextCreds.hash;
+        db.admin.updatedAt = targetUser.updatedAt;
+      }
       store.writeDb(db);
-      return sendJson(res, 200, { ok: true, email: db.admin.email });
+      return sendJson(res, 200, { ok: true, email: targetUser.email });
     }
 
     if (method === "GET" && urlPath === "/api/admin/overview") {
+      const perms = adminAccess.permissions || [];
+      const canOverview = perms.includes("overview");
       const shipments = db.shipments || [];
       const inquiries = db.inquiries || [];
       const products = db.products || [];
@@ -240,24 +283,32 @@ async function handleApi(req, res, urlPath) {
         pendingInquiries: inquiries.filter((i) => i.status !== "Traité").length,
         totalProducts: products.length,
         publishedProducts: products.filter((p) => p.published !== false).length,
-        totalPartners: partners.length
+        totalPartners: partners.length,
+        totalUsers: (db.users || []).length
       };
       return sendJson(res, 200, {
         stats,
-        admin: { email: db.admin.email, role: db.admin.role || "super_admin" },
+        currentUser: store.sanitizeUser(adminAccess.user, db.roles),
+        admin: { email: adminAccess.user.email, role: adminAccess.role.id },
         settings: db.settings,
-        shipments,
-        inquiries,
-        products,
-        partners
+        shipments: canOverview || perms.includes("shipments") ? shipments : [],
+        inquiries: canOverview || perms.includes("inquiries") ? inquiries : [],
+        products: canOverview || perms.includes("products") ? products : [],
+        partners: canOverview || perms.includes("partners") ? partners : [],
+        roles: db.roles || [],
+        users: perms.includes("users")
+          ? (db.users || []).map((u) => store.sanitizeUser(u, db.roles))
+          : []
       });
     }
 
     if (method === "GET" && urlPath === "/api/admin/shipments") {
+      if (!requirePerm(adminAccess, "shipments", res)) return;
       return sendJson(res, 200, { shipments: db.shipments || [] });
     }
 
     if (method === "POST" && urlPath === "/api/admin/shipments") {
+      if (!requirePerm(adminAccess, "shipments", res)) return;
       let body;
       try {
         body = await parseJsonBody(req);
@@ -310,6 +361,7 @@ async function handleApi(req, res, urlPath) {
     }
 
     if (urlPath.startsWith("/api/admin/shipments/")) {
+      if (!requirePerm(adminAccess, "shipments", res)) return;
       const code = decodeURIComponent(urlPath.slice("/api/admin/shipments/".length))
         .trim()
         .toUpperCase();
@@ -377,10 +429,12 @@ async function handleApi(req, res, urlPath) {
     }
 
     if (method === "GET" && urlPath === "/api/admin/inquiries") {
+      if (!requirePerm(adminAccess, "inquiries", res)) return;
       return sendJson(res, 200, { inquiries: db.inquiries || [] });
     }
 
     if (method === "PATCH" && urlPath.startsWith("/api/admin/inquiries/")) {
+      if (!requirePerm(adminAccess, "inquiries", res)) return;
       const id = decodeURIComponent(urlPath.slice("/api/admin/inquiries/".length)).trim();
       let body;
       try {
@@ -418,6 +472,23 @@ async function handleApi(req, res, urlPath) {
         body.rates?.aerienSpecialSurcharge ?? db.settings.rates.aerienSpecialSurcharge
       );
       const maritime = Number(body.rates?.maritime ?? db.settings.rates.maritime);
+
+      const ratesModified =
+        foundedYear !== String(db.settings.foundedYear).trim() ||
+        rmbRateFcfa !== Number(db.settings.rmbRateFcfa) ||
+        express !== Number(db.settings.rates.express) ||
+        aerien !== Number(db.settings.rates.aerien) ||
+        aerienSpecialSurcharge !== Number(db.settings.rates.aerienSpecialSurcharge) ||
+        maritime !== Number(db.settings.rates.maritime);
+
+      if (ratesModified) {
+        if (!requirePerm(adminAccess, "settings", res)) return;
+      } else if (
+        !adminAccess.permissions.includes("settings") &&
+        !adminAccess.permissions.includes("cms")
+      ) {
+        return sendJson(res, 403, { error: "Accès refusé : permission insuffisante (cms ou settings)." });
+      }
 
       if (
         !foundedYear ||
@@ -461,10 +532,12 @@ async function handleApi(req, res, urlPath) {
 
     // Gestion Admin des produits (CRUD)
     if (method === "GET" && urlPath === "/api/admin/products") {
+      if (!requirePerm(adminAccess, "products", res)) return;
       return sendJson(res, 200, { products: db.products || [] });
     }
 
     if (method === "POST" && urlPath === "/api/admin/products") {
+      if (!requirePerm(adminAccess, "products", res)) return;
       let body;
       try {
         body = await parseJsonBody(req);
@@ -503,6 +576,7 @@ async function handleApi(req, res, urlPath) {
     }
 
     if (urlPath.startsWith("/api/admin/products/")) {
+      if (!requirePerm(adminAccess, "products", res)) return;
       const id = decodeURIComponent(urlPath.slice("/api/admin/products/".length)).trim().toUpperCase();
       db.products = db.products || [];
       const idx = db.products.findIndex((p) => String(p.id).toUpperCase() === id);
@@ -546,10 +620,12 @@ async function handleApi(req, res, urlPath) {
 
     // Gestion Admin « Ils nous ont fait confiance » (partenaires / clients)
     if (method === "GET" && urlPath === "/api/admin/partners") {
+      if (!requirePerm(adminAccess, "partners", res)) return;
       return sendJson(res, 200, { partners: db.partners || [] });
     }
 
     if (method === "POST" && urlPath === "/api/admin/partners") {
+      if (!requirePerm(adminAccess, "partners", res)) return;
       let body;
       try {
         body = await parseJsonBody(req);
@@ -586,6 +662,7 @@ async function handleApi(req, res, urlPath) {
     }
 
     if (method === "DELETE" && urlPath.startsWith("/api/admin/partners/")) {
+      if (!requirePerm(adminAccess, "partners", res)) return;
       const id = decodeURIComponent(urlPath.slice("/api/admin/partners/".length)).trim().toUpperCase();
       db.partners = db.partners || [];
       const idx = db.partners.findIndex((p) => String(p.id).toUpperCase() === id);
@@ -595,6 +672,235 @@ async function handleApi(req, res, urlPath) {
       const removed = db.partners.splice(idx, 1)[0];
       store.writeDb(db);
       return sendJson(res, 200, { deleted: removed.id });
+    }
+
+    // Gestion des Utilisateurs & Rôles (RBAC)
+    if (method === "GET" && urlPath === "/api/admin/users") {
+      if (!requirePerm(adminAccess, "users", res)) return;
+      return sendJson(res, 200, {
+        users: (db.users || []).map((u) => store.sanitizeUser(u, db.roles)),
+        roles: db.roles || []
+      });
+    }
+
+    if (method === "POST" && urlPath === "/api/admin/users") {
+      if (!requirePerm(adminAccess, "users", res)) return;
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { error: "Corps JSON invalide." });
+      }
+
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const roleId = String(body.roleId || "").trim();
+      const active = body.active !== false;
+
+      if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return sendJson(res, 400, { error: "Nom complet et adresse e-mail valide requis." });
+      }
+      if (password.length < 6) {
+        return sendJson(res, 400, { error: "Le mot de passe doit contenir au moins 6 caractères." });
+      }
+      const roles = Array.isArray(db.roles) ? db.roles : [];
+      if (!roles.some((r) => r.id === roleId)) {
+        return sendJson(res, 400, { error: "Rôle sélectionné invalide." });
+      }
+      db.users = db.users || [];
+      if (db.users.some((u) => String(u.email || "").toLowerCase() === email)) {
+        return sendJson(res, 409, { error: "Un utilisateur avec cette adresse e-mail existe déjà." });
+      }
+
+      const { salt, hash } = store.hashPassword(password);
+      const nowIso = new Date().toISOString();
+      const newUser = {
+        id: store.generateUserId(db.users),
+        name,
+        email,
+        roleId,
+        active,
+        isProtected: false,
+        passwordSalt: salt,
+        passwordHash: hash,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      db.users.push(newUser);
+      store.writeDb(db);
+      return sendJson(res, 201, { user: store.sanitizeUser(newUser, roles) });
+    }
+
+    if (urlPath.startsWith("/api/admin/users/")) {
+      if (!requirePerm(adminAccess, "users", res)) return;
+      const targetId = decodeURIComponent(urlPath.slice("/api/admin/users/".length)).trim().toUpperCase();
+      db.users = db.users || [];
+      const idx = db.users.findIndex((u) => String(u.id || "").toUpperCase() === targetId);
+      if (idx === -1) {
+        return sendJson(res, 404, { error: "Utilisateur introuvable." });
+      }
+      const targetUser = db.users[idx];
+      const isProtectedSuper =
+        Boolean(targetUser.isProtected) ||
+        String(targetUser.email || "").toLowerCase() === store.SUPER_ADMIN_EMAIL;
+
+      if (method === "PATCH") {
+        let body;
+        try {
+          body = await parseJsonBody(req);
+        } catch {
+          return sendJson(res, 400, { error: "Corps JSON invalide." });
+        }
+
+        if (body.name !== undefined) {
+          targetUser.name = String(body.name).trim() || targetUser.name;
+        }
+        if (body.roleId !== undefined) {
+          const nextRoleId = String(body.roleId).trim();
+          if (isProtectedSuper && nextRoleId !== "super_admin") {
+            return sendJson(res, 403, { error: "Impossible de modifier le rôle du Super Admin principal." });
+          }
+          if (!(db.roles || []).some((r) => r.id === nextRoleId)) {
+            return sendJson(res, 400, { error: "Rôle invalide." });
+          }
+          targetUser.roleId = nextRoleId;
+        }
+        if (body.active !== undefined) {
+          if (isProtectedSuper && body.active === false) {
+            return sendJson(res, 403, { error: "Impossible de désactiver le Super Admin principal." });
+          }
+          if (targetUser.id === adminAccess.user.id && body.active === false) {
+            return sendJson(res, 400, { error: "Vous ne pouvez pas désactiver votre propre compte." });
+          }
+          targetUser.active = Boolean(body.active);
+        }
+        if (body.newPassword !== undefined && String(body.newPassword).length > 0) {
+          const newPw = String(body.newPassword);
+          if (newPw.length < 6) {
+            return sendJson(res, 400, { error: "Le nouveau mot de passe doit contenir au moins 6 caractères." });
+          }
+          const nextCreds = store.hashPassword(newPw);
+          targetUser.passwordSalt = nextCreds.salt;
+          targetUser.passwordHash = nextCreds.hash;
+          if (isProtectedSuper && db.admin) {
+            db.admin.passwordSalt = nextCreds.salt;
+            db.admin.passwordHash = nextCreds.hash;
+          }
+        }
+        targetUser.updatedAt = new Date().toISOString();
+        store.writeDb(db);
+        return sendJson(res, 200, { user: store.sanitizeUser(targetUser, db.roles) });
+      }
+
+      if (method === "DELETE") {
+        if (isProtectedSuper) {
+          return sendJson(res, 403, { error: "Le Super Admin principal ne peut pas être supprimé." });
+        }
+        if (targetUser.id === adminAccess.user.id) {
+          return sendJson(res, 400, { error: "Vous ne pouvez pas supprimer votre propre compte." });
+        }
+        const removed = db.users.splice(idx, 1)[0];
+        store.writeDb(db);
+        return sendJson(res, 200, { deleted: removed.id });
+      }
+    }
+
+    if (method === "GET" && urlPath === "/api/admin/roles") {
+      if (!requirePerm(adminAccess, "users", res)) return;
+      return sendJson(res, 200, { roles: db.roles || [] });
+    }
+
+    if (method === "POST" && urlPath === "/api/admin/roles") {
+      if (!requirePerm(adminAccess, "users", res)) return;
+      let body;
+      try {
+        body = await parseJsonBody(req);
+      } catch {
+        return sendJson(res, 400, { error: "Corps JSON invalide." });
+      }
+
+      const name = String(body.name || "").trim();
+      const description = String(body.description || "").trim();
+      const perms = Array.from(
+        new Set(
+          (Array.isArray(body.permissions) ? body.permissions : []).filter((p) =>
+            store.ALL_PERMISSIONS.includes(p)
+          )
+        )
+      );
+      if (!name) {
+        return sendJson(res, 400, { error: "Le nom du rôle est obligatoire." });
+      }
+      if (!perms.length) {
+        return sendJson(res, 400, { error: "Sélectionnez au moins une permission pour ce rôle." });
+      }
+
+      db.roles = db.roles || store.getDefaultRoles();
+      const role = {
+        id: store.generateRoleId(name, db.roles),
+        name,
+        description,
+        permissions: perms,
+        system: false
+      };
+      db.roles.push(role);
+      store.writeDb(db);
+      return sendJson(res, 201, { role });
+    }
+
+    if (urlPath.startsWith("/api/admin/roles/")) {
+      if (!requirePerm(adminAccess, "users", res)) return;
+      const roleId = decodeURIComponent(urlPath.slice("/api/admin/roles/".length)).trim();
+      db.roles = db.roles || [];
+      const idx = db.roles.findIndex((r) => r.id === roleId);
+      if (idx === -1) {
+        return sendJson(res, 404, { error: "Rôle introuvable." });
+      }
+      const targetRole = db.roles[idx];
+
+      if (method === "PATCH") {
+        let body;
+        try {
+          body = await parseJsonBody(req);
+        } catch {
+          return sendJson(res, 400, { error: "Corps JSON invalide." });
+        }
+        if (body.name !== undefined) {
+          targetRole.name = String(body.name).trim() || targetRole.name;
+        }
+        if (body.description !== undefined) {
+          targetRole.description = String(body.description).trim();
+        }
+        if (Array.isArray(body.permissions)) {
+          if (targetRole.id === "super_admin") {
+            return sendJson(res, 403, { error: "Les permissions du rôle Super Administrateur ne peuvent pas être réduites." });
+          }
+          const nextPerms = Array.from(
+            new Set(body.permissions.filter((p) => store.ALL_PERMISSIONS.includes(p)))
+          );
+          if (!nextPerms.length) {
+            return sendJson(res, 400, { error: "Sélectionnez au moins une permission." });
+          }
+          targetRole.permissions = nextPerms;
+        }
+        store.writeDb(db);
+        return sendJson(res, 200, { role: targetRole });
+      }
+
+      if (method === "DELETE") {
+        if (targetRole.system) {
+          return sendJson(res, 403, { error: "Ce rôle système ne peut pas être supprimé." });
+        }
+        if ((db.users || []).some((u) => u.roleId === targetRole.id)) {
+          return sendJson(res, 409, {
+            error: "Ce rôle est encore attribué à un ou plusieurs utilisateurs. Réassignez-les d'abord."
+          });
+        }
+        const removed = db.roles.splice(idx, 1)[0];
+        store.writeDb(db);
+        return sendJson(res, 200, { deleted: removed.id });
+      }
     }
 
     return sendJson(res, 404, { error: "Point d'accès admin inconnu." });

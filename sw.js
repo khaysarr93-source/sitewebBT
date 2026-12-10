@@ -1,7 +1,7 @@
 /**
  * BARAKA TRANSIT — Service Worker (PWA & chargement rapide hors ligne partiel)
  */
-const CACHE_NAME = "baraka-transit-v11";
+const CACHE_NAME = "baraka-transit-v12";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

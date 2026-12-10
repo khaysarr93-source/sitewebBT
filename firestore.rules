@@ -1,34 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Super Admin : ngouyefama17@gmail.com a accès complet à tout
+    // Super Admin principal : ngouyefama17@gmail.com a accès complet à tout
     function isSuperAdmin() {
       return request.auth != null
              && request.auth.token.email == 'ngouyefama17@gmail.com';
     }
 
-    // Paramètres publics (tarifs, taux RMB, date de création)
+    function currentUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.token.email));
+    }
+
+    function hasPermission(perm) {
+      return request.auth != null
+             && exists(/databases/$(database)/documents/users/$(request.auth.token.email))
+             && currentUserDoc().data.active == true
+             && (
+               currentUserDoc().data.roleId == 'super_admin'
+               || (
+                 exists(/databases/$(database)/documents/roles/$(currentUserDoc().data.roleId))
+                 && perm in get(/databases/$(database)/documents/roles/$(currentUserDoc().data.roleId)).data.permissions
+               )
+             );
+    }
+
+    // Paramètres publics & contenu CMS
     match /settings/public {
       allow read: if true;
-      allow write: if isSuperAdmin();
+      allow write: if isSuperAdmin() || hasPermission('settings') || hasPermission('cms');
     }
 
     // Dossiers de suivi de colis
     match /shipments/{code} {
       allow read: if true;
-      allow write: if isSuperAdmin();
+      allow write: if isSuperAdmin() || hasPermission('shipments');
     }
 
     // Catalogue de produits publiés depuis l'administration
     match /products/{id} {
       allow read: if true;
-      allow write: if isSuperAdmin();
+      allow write: if isSuperAdmin() || hasPermission('products');
     }
 
     // Clients & partenaires « Ils nous ont fait confiance »
     match /partners/{id} {
       allow read: if true;
-      allow write: if isSuperAdmin();
+      allow write: if isSuperAdmin() || hasPermission('partners');
     }
 
     // Demandes & devis envoyés depuis le formulaire de contact
@@ -40,7 +57,21 @@ service cloud.firestore {
                     && request.resource.data.message is string
                     && request.resource.data.message.size() > 0
                     && request.resource.data.status == 'Nouveau';
-      allow read, update, delete: if isSuperAdmin();
+      allow read, update, delete: if isSuperAdmin() || hasPermission('inquiries');
+    }
+
+    // Utilisateurs de la console Admin (contrôle d'accès par rôles)
+    match /users/{email} {
+      allow read: if isSuperAdmin()
+                  || hasPermission('users')
+                  || (request.auth != null && request.auth.token.email == email);
+      allow write: if isSuperAdmin() || hasPermission('users');
+    }
+
+    // Rôles & permissions
+    match /roles/{roleId} {
+      allow read: if request.auth != null;
+      allow write: if isSuperAdmin() || hasPermission('users');
     }
   }
 }

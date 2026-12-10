@@ -44,12 +44,74 @@
     }
 
     let state = {
+      currentUser: null,
       shipments: [],
       inquiries: [],
       products: [],
       partners: [],
+      roles: [],
+      users: [],
       settings: null
     };
+
+    function getPermLabels() {
+      return (
+        (window.BARAKA_CONFIG && window.BARAKA_CONFIG.permissionLabels) || {
+          overview: "Vue d'ensemble",
+          shipments: "Gestion des colis",
+          products: "Catalogue Produits",
+          partners: "Confiance / Clients",
+          inquiries: "Demandes clients",
+          cms: "Contenu du site",
+          settings: "Paramètres & Tarifs",
+          users: "Utilisateurs & Rôles"
+        }
+      );
+    }
+
+    function hasPerm(perm) {
+      if (!state.currentUser) return false;
+      if (
+        String(state.currentUser.email || "").toLowerCase() === "ngouyefama17@gmail.com" ||
+        state.currentUser.roleId === "super_admin"
+      ) {
+        return true;
+      }
+      return Array.isArray(state.currentUser.permissions) && state.currentUser.permissions.includes(perm);
+    }
+
+    function applyRolePermissionsUI() {
+      const badge = document.getElementById("adminRoleBadge");
+      const emailDisplay = document.getElementById("adminEmailDisplay");
+      if (state.currentUser && emailDisplay) {
+        emailDisplay.textContent = state.currentUser.email || "";
+      }
+      if (badge && state.currentUser) {
+        badge.textContent =
+          state.currentUser.roleId === "super_admin"
+            ? "Super Admin • Accès complet"
+            : (state.currentUser.roleName || "Équipe") + " • Accès ciblé";
+      }
+
+      const publicSettingsCard = document.getElementById("publicSettingsCard");
+      if (publicSettingsCard) {
+        publicSettingsCard.hidden = !hasPerm("settings");
+      }
+
+      let activeTabStillVisible = false;
+      let firstVisibleTab = null;
+      document.querySelectorAll("[data-admin-tab]").forEach(function (btn) {
+        const tab = btn.getAttribute("data-admin-tab");
+        const allowed = tab === "settings" ? true : hasPerm(tab);
+        btn.hidden = !allowed;
+        if (allowed && !firstVisibleTab) firstVisibleTab = btn;
+        if (allowed && btn.classList.contains("active")) activeTabStillVisible = true;
+      });
+
+      if (!activeTabStillVisible && firstVisibleTab) {
+        firstVisibleTab.click();
+      }
+    }
 
     function getToken() {
       return sessionStorage.getItem(TOKEN_KEY) || "";
@@ -602,27 +664,39 @@
     async function loadOverview() {
       if (useFirebase) {
         const readyFb = await window.BARAKA_FIREBASE_READY;
-        await readyFb.seedInitialDataIfEmpty();
-        const [shipments, inquiries, products, partners, settings] = await Promise.all([
-          readyFb.listShipments(),
-          readyFb.listInquiries(),
-          readyFb.listProducts(false),
-          readyFb.listPartners(),
-          readyFb.getSettings()
+        if (hasPerm("settings") || hasPerm("cms")) {
+          await readyFb.seedInitialDataIfEmpty().catch(function () {});
+        }
+        const [shipments, inquiries, products, partners, settings, roles, users] = await Promise.all([
+          hasPerm("overview") || hasPerm("shipments") ? readyFb.listShipments() : Promise.resolve([]),
+          hasPerm("overview") || hasPerm("inquiries") ? readyFb.listInquiries() : Promise.resolve([]),
+          hasPerm("overview") || hasPerm("products") ? readyFb.listProducts(false) : Promise.resolve([]),
+          hasPerm("overview") || hasPerm("partners") ? readyFb.listPartners() : Promise.resolve([]),
+          readyFb.getSettings(),
+          readyFb.listRoles(),
+          hasPerm("users") ? readyFb.listUsers() : Promise.resolve([])
         ]);
         state.shipments = shipments || [];
         state.inquiries = inquiries || [];
         state.products = products || [];
         state.partners = partners || [];
         state.settings = settings || null;
+        state.roles = roles || [];
+        state.users = users || [];
       } else {
         const data = await apiFetch("/api/admin/overview");
+        if (data.currentUser) {
+          state.currentUser = data.currentUser;
+        }
         state.shipments = data.shipments || [];
         state.inquiries = data.inquiries || [];
         state.products = data.products || [];
         state.partners = data.partners || [];
         state.settings = data.settings || null;
+        state.roles = data.roles || [];
+        state.users = data.users || [];
       }
+      applyRolePermissionsUI();
       renderOverview();
       renderShipmentsTable();
       renderProductsTable();
@@ -630,6 +704,7 @@
       renderInquiriesTable();
       populateSettingsForm();
       populateCmsForms();
+      renderUsersAndRoles();
     }
 
     loginForm.addEventListener("submit", async function (event) {
@@ -640,8 +715,9 @@
       try {
         if (useFirebase) {
           const readyFb = await window.BARAKA_FIREBASE_READY;
-          const user = await readyFb.signInAdmin(email, password);
-          document.getElementById("adminEmailDisplay").textContent = user.email || email;
+          const userProfile = await readyFb.signInAdmin(email, password);
+          state.currentUser = userProfile;
+          document.getElementById("adminEmailDisplay").textContent = userProfile.email || email;
         } else {
           const res = await fetch("/api/auth/login", {
             method: "POST",
@@ -653,6 +729,13 @@
             throw new Error(data.error || "Connexion refusée.");
           }
           setToken(data.token);
+          state.currentUser = data.user || {
+            email: data.email || email,
+            name: data.name || "",
+            roleId: data.role || "super_admin",
+            roleName: data.roleName || "Super Administrateur",
+            permissions: data.permissions || []
+          };
           document.getElementById("adminEmailDisplay").textContent = data.email || email;
         }
         switchToDashboard();
@@ -1692,12 +1775,377 @@
       });
     }
 
+    function renderUsersAndRoles() {
+      const permLabels = getPermLabels();
+      const roles = Array.isArray(state.roles) ? state.roles : [];
+      const users = Array.isArray(state.users) ? state.users : [];
+
+      // 1. Checkboxes permissions pour créer/modifier un rôle
+      const permBox = document.getElementById("rolePermissionsCheckboxes");
+      if (permBox && !permBox.hasChildNodes()) {
+        permBox.innerHTML = Object.keys(permLabels)
+          .map(function (key) {
+            return (
+              '<label class="perm-checkbox">' +
+                '<input type="checkbox" name="rolePerm" value="' + escapeHtml(key) + '" />' +
+                "<span>" + escapeHtml(permLabels[key]) + "</span>" +
+              "</label>"
+            );
+          })
+          .join("");
+      }
+
+      // 2. Liste des rôles dans le formulaire création d'utilisateur
+      const roleSelect = document.getElementById("userRoleSelect");
+      if (roleSelect) {
+        const prevVal = roleSelect.value;
+        roleSelect.innerHTML = roles
+          .map(function (r) {
+            return '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.name) + "</option>";
+          })
+          .join("");
+        if (prevVal && roles.some(function (r) { return r.id === prevVal; })) {
+          roleSelect.value = prevVal;
+        } else if (roles.some(function (r) { return r.id === "gestionnaire_colis"; })) {
+          roleSelect.value = "gestionnaire_colis";
+        }
+      }
+
+      // 3. Tableau des utilisateurs
+      const tbody = document.getElementById("usersTableBody");
+      if (tbody) {
+        tbody.innerHTML =
+          users
+            .map(function (u) {
+              const isProtected =
+                Boolean(u.isProtected) ||
+                String(u.email || "").toLowerCase() === "ngouyefama17@gmail.com";
+              const isSelf = state.currentUser && String(state.currentUser.email).toLowerCase() === String(u.email).toLowerCase();
+              const isActive = u.active !== false;
+              const userIdentifier = useFirebase ? u.email : u.id;
+
+              const roleOptions = roles
+                .map(function (r) {
+                  const sel = r.id === u.roleId ? " selected" : "";
+                  return '<option value="' + escapeHtml(r.id) + '"' + sel + ">" + escapeHtml(r.name) + "</option>";
+                })
+                .join("");
+
+              const roleCell = isProtected
+                ? "<strong>" + escapeHtml(u.roleName || "Super Administrateur") + "</strong>"
+                : '<select class="inline-select" data-user-role="' + escapeHtml(userIdentifier) + '">' + roleOptions + "</select>";
+
+              const statusBadge = isActive
+                ? '<span class="status-badge done">Actif</span>'
+                : '<span class="status-badge">Désactivé</span>';
+
+              let actionsHtml = "";
+              if (!isProtected && !isSelf) {
+                actionsHtml +=
+                  '<button type="button" class="btn btn-outline btn-sm" data-toggle-user="' +
+                  escapeHtml(userIdentifier) +
+                  '" data-next-active="' +
+                  (!isActive ? "true" : "false") +
+                  '">' +
+                  (isActive ? "Désactiver" : "Réactiver") +
+                  "</button> ";
+              }
+              if (!useFirebase) {
+                actionsHtml +=
+                  '<button type="button" class="btn btn-outline btn-sm" data-reset-user-pw="' +
+                  escapeHtml(u.id) +
+                  '" data-user-email="' +
+                  escapeHtml(u.email) +
+                  '">Mot de passe</button> ';
+              }
+              if (!isProtected && !isSelf) {
+                actionsHtml +=
+                  '<button type="button" class="btn btn-danger btn-sm" data-delete-user="' +
+                  escapeHtml(userIdentifier) +
+                  '">Supprimer</button>';
+              }
+              if (!actionsHtml) {
+                actionsHtml = '<span style="font-size:0.82rem;color:var(--muted);">Compte protégé</span>';
+              }
+
+              return (
+                "<tr>" +
+                  "<td><strong>" + escapeHtml(u.id || "USR") + "</strong></td>" +
+                  "<td>" + escapeHtml(u.name || "—") + (isSelf ? ' <small style="color:var(--green);">(Vous)</small>' : "") + "</td>" +
+                  "<td>" + escapeHtml(u.email) + "</td>" +
+                  "<td>" + roleCell + "</td>" +
+                  "<td>" + statusBadge + "</td>" +
+                  '<td style="display:flex;flex-wrap:wrap;gap:6px;">' + actionsHtml + "</td>" +
+                "</tr>"
+              );
+            })
+            .join("") || '<tr><td colspan="6">Aucun utilisateur enregistré.</td></tr>';
+
+        tbody.querySelectorAll("[data-user-role]").forEach(function (sel) {
+          sel.addEventListener("change", async function () {
+            const target = sel.getAttribute("data-user-role");
+            const roleId = sel.value;
+            try {
+              if (useFirebase) {
+                const readyFb = await window.BARAKA_FIREBASE_READY;
+                await readyFb.updateUser(target, { roleId });
+              } else {
+                await apiFetch("/api/admin/users/" + encodeURIComponent(target), {
+                  method: "PATCH",
+                  body: JSON.stringify({ roleId })
+                });
+              }
+              showToast("Rôle utilisateur mis à jour.");
+              await loadOverview();
+            } catch (err) {
+              showToast(err.message, true);
+              await loadOverview();
+            }
+          });
+        });
+
+        tbody.querySelectorAll("[data-toggle-user]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const target = btn.getAttribute("data-toggle-user");
+            const active = btn.getAttribute("data-next-active") === "true";
+            try {
+              if (useFirebase) {
+                const readyFb = await window.BARAKA_FIREBASE_READY;
+                await readyFb.updateUser(target, { active });
+              } else {
+                await apiFetch("/api/admin/users/" + encodeURIComponent(target), {
+                  method: "PATCH",
+                  body: JSON.stringify({ active })
+                });
+              }
+              showToast(active ? "Compte utilisateur réactivé." : "Compte utilisateur désactivé.");
+              await loadOverview();
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+
+        tbody.querySelectorAll("[data-reset-user-pw]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const targetId = btn.getAttribute("data-reset-user-pw");
+            const userEmail = btn.getAttribute("data-user-email");
+            const newPassword = window.prompt(
+              "Nouveau mot de passe pour " + userEmail + " (minimum 6 caractères) :"
+            );
+            if (!newPassword) return;
+            try {
+              await apiFetch("/api/admin/users/" + encodeURIComponent(targetId), {
+                method: "PATCH",
+                body: JSON.stringify({ newPassword })
+              });
+              showToast("Mot de passe réinitialisé pour " + userEmail + ".");
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+
+        tbody.querySelectorAll("[data-delete-user]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const target = btn.getAttribute("data-delete-user");
+            if (!window.confirm("Supprimer définitivement cet utilisateur ?")) return;
+            try {
+              if (useFirebase) {
+                const readyFb = await window.BARAKA_FIREBASE_READY;
+                await readyFb.deleteUser(target);
+              } else {
+                await apiFetch("/api/admin/users/" + encodeURIComponent(target), {
+                  method: "DELETE"
+                });
+              }
+              showToast("Utilisateur supprimé.");
+              await loadOverview();
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+      }
+
+      // 4. Liste des rôles configurés
+      const rolesBox = document.getElementById("rolesListContainer");
+      if (rolesBox) {
+        rolesBox.innerHTML =
+          roles
+            .map(function (r) {
+              const userCount = users.filter(function (u) { return u.roleId === r.id; }).length;
+              const pills = (r.permissions || [])
+                .map(function (p) {
+                  return '<span class="perm-pill">' + escapeHtml(permLabels[p] || p) + "</span>";
+                })
+                .join("");
+              const isSystem = Boolean(r.system) || r.id === "super_admin";
+              const actions = isSystem
+                ? '<span class="eyebrow eyebrow-gold" style="margin-bottom:0;">Rôle système complet</span>'
+                : '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                    '<button type="button" class="btn btn-outline btn-sm" data-edit-role="' + escapeHtml(r.id) + '">Modifier</button>' +
+                    '<button type="button" class="btn btn-danger btn-sm" data-delete-role="' + escapeHtml(r.id) + '">Supprimer</button>' +
+                  "</div>";
+
+              return (
+                '<div class="order-item-card">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">' +
+                    "<div>" +
+                      "<strong>" + escapeHtml(r.name) + "</strong> <small style=\"color:var(--muted);\">(" + userCount + " utilisateur" + (userCount > 1 ? "s" : "") + ")</small>" +
+                      (r.description ? '<p style="margin:4px 0 0;font-size:0.88rem;color:var(--muted);">' + escapeHtml(r.description) + "</p>" : "") +
+                    "</div>" +
+                    actions +
+                  "</div>" +
+                  '<div class="perm-pills">' + pills + "</div>" +
+                "</div>"
+              );
+            })
+            .join("") || "<p>Aucun rôle configuré.</p>";
+
+        rolesBox.querySelectorAll("[data-edit-role]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const roleId = btn.getAttribute("data-edit-role");
+            const r = roles.find(function (item) { return item.id === roleId; });
+            if (!r) return;
+            document.getElementById("editRoleId").value = r.id;
+            document.getElementById("roleName").value = r.name || "";
+            document.getElementById("roleDescription").value = r.description || "";
+            document.querySelectorAll("#rolePermissionsCheckboxes input[name='rolePerm']").forEach(function (cb) {
+              cb.checked = Array.isArray(r.permissions) && r.permissions.includes(cb.value);
+            });
+            document.getElementById("saveRoleBtn").textContent = "Mettre à jour le rôle";
+            document.getElementById("cancelRoleEditBtn").hidden = false;
+            document.getElementById("roleName").focus();
+          });
+        });
+
+        rolesBox.querySelectorAll("[data-delete-role]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            const roleId = btn.getAttribute("data-delete-role");
+            if (users.some(function (u) { return u.roleId === roleId; })) {
+              showToast("Réassignez d'abord les utilisateurs ayant ce rôle avant de le supprimer.", true);
+              return;
+            }
+            if (!window.confirm("Supprimer ce rôle personnalisé ?")) return;
+            try {
+              if (useFirebase) {
+                const readyFb = await window.BARAKA_FIREBASE_READY;
+                await readyFb.deleteRole(roleId);
+              } else {
+                await apiFetch("/api/admin/roles/" + encodeURIComponent(roleId), {
+                  method: "DELETE"
+                });
+              }
+              showToast("Rôle supprimé.");
+              await loadOverview();
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+      }
+    }
+
+    const createUserForm = document.getElementById("createUserForm");
+    if (createUserForm) {
+      createUserForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const payload = {
+            name: document.getElementById("userFullName").value.trim(),
+            email: document.getElementById("userEmail").value.trim().toLowerCase(),
+            password: document.getElementById("userPassword").value,
+            roleId: document.getElementById("userRoleSelect").value,
+            active: document.getElementById("userActiveSelect").value !== "false"
+          };
+          if (useFirebase) {
+            const readyFb = await window.BARAKA_FIREBASE_READY;
+            await readyFb.createUser(payload);
+          } else {
+            await apiFetch("/api/admin/users", {
+              method: "POST",
+              body: JSON.stringify(payload)
+            });
+          }
+          createUserForm.reset();
+          showToast("Utilisateur créé avec succès !");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    const cancelRoleEditBtn = document.getElementById("cancelRoleEditBtn");
+    function resetRoleForm() {
+      const form = document.getElementById("roleForm");
+      if (form) form.reset();
+      const editIdEl = document.getElementById("editRoleId");
+      if (editIdEl) editIdEl.value = "";
+      const saveBtn = document.getElementById("saveRoleBtn");
+      if (saveBtn) saveBtn.textContent = "Créer le rôle";
+      if (cancelRoleEditBtn) cancelRoleEditBtn.hidden = true;
+    }
+    if (cancelRoleEditBtn) {
+      cancelRoleEditBtn.addEventListener("click", resetRoleForm);
+    }
+
+    const roleForm = document.getElementById("roleForm");
+    if (roleForm) {
+      roleForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          const editRoleId = (document.getElementById("editRoleId").value || "").trim();
+          const name = document.getElementById("roleName").value.trim();
+          const description = document.getElementById("roleDescription").value.trim();
+          const permissions = Array.from(
+            document.querySelectorAll("#rolePermissionsCheckboxes input[name='rolePerm']:checked")
+          ).map(function (cb) { return cb.value; });
+
+          if (!permissions.length) {
+            throw new Error("Cochez au moins une permission pour ce rôle.");
+          }
+
+          if (useFirebase) {
+            const readyFb = await window.BARAKA_FIREBASE_READY;
+            const roleId =
+              editRoleId ||
+              (name
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9]+/g, "_")
+                .replace(/^_+|_+$/g, "") ||
+                "role_" + Date.now());
+            await readyFb.saveRole({ id: roleId, name, description, permissions, system: false });
+          } else if (editRoleId) {
+            await apiFetch("/api/admin/roles/" + encodeURIComponent(editRoleId), {
+              method: "PATCH",
+              body: JSON.stringify({ name, description, permissions })
+            });
+          } else {
+            await apiFetch("/api/admin/roles", {
+              method: "POST",
+              body: JSON.stringify({ name, description, permissions })
+            });
+          }
+          resetRoleForm();
+          showToast(editRoleId ? "Rôle mis à jour !" : "Nouveau rôle créé !");
+          await loadOverview();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
     // Reprise automatique de session
     if (useFirebase && window.BARAKA_FIREBASE_READY) {
       window.BARAKA_FIREBASE_READY.then(function (readyFb) {
         return readyFb ? readyFb.getCurrentAdmin() : null;
       }).then(function (user) {
         if (user) {
+          state.currentUser = user;
           document.getElementById("adminEmailDisplay").textContent = user.email || "";
           switchToDashboard();
           loadOverview().catch(function () {
