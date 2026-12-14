@@ -30,18 +30,11 @@
     const loginForm = document.getElementById("adminLoginForm");
     const loginError = document.getElementById("adminLoginError");
     const toastEl = document.getElementById("adminToast");
-    const backendBadge = document.getElementById("adminBackendBadge");
 
     if (!loginSection || !dashboardSection) return;
 
     const fb = window.BARAKA_FIREBASE;
     const useFirebase = Boolean(fb && (fb.isCloudHosted || fb.isHostedOnFirebase));
-
-    if (backendBadge) {
-      backendBadge.textContent = useFirebase
-        ? "Mode : Vercel + Firebase (" + fb.projectId + ")"
-        : "Mode : Serveur local";
-    }
 
     let state = {
       currentUser: null,

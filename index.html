@@ -370,7 +370,24 @@
           <a href="./produits.html" class="btn btn-outline">Voir tous les produits</a>
         </div>
 
-        <div class="grid-3" id="featuredProductsGrid"></div>
+        <div class="products-carousel" id="productsCarousel" aria-roledescription="carousel" aria-label="Diaporama des produits BARAKA TRANSIT">
+          <button type="button" class="carousel-nav carousel-prev" id="productsPrevBtn" aria-label="Produit précédent">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="products-carousel-viewport" id="productsCarouselViewport">
+            <div class="products-carousel-track" id="featuredProductsGrid"></div>
+          </div>
+          <button type="button" class="carousel-nav carousel-next" id="productsNextBtn" aria-label="Produit suivant">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="carousel-footer" id="productsCarouselFooter" hidden>
+          <div class="carousel-dots" id="productsCarouselDots" role="tablist" aria-label="Navigation du diaporama"></div>
+          <div class="carousel-meta">
+            <span id="productsCarouselCounter">1 / 1</span>
+            <button type="button" class="carousel-pause-btn" id="productsPauseBtn" aria-label="Mettre en pause le diaporama">Pause</button>
+          </div>
+        </div>
       </div>
     </section>
 
