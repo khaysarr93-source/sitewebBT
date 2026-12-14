@@ -96,35 +96,6 @@
     );
   }
 
-  function renderProductSlide(product) {
-    const info = getProductPresentation(product);
-
-    return (
-      '<div class="product-slide">' +
-        '<article class="product-slide-card">' +
-          '<div class="product-slide-media">' +
-            info.mediaHtml +
-            '<span class="product-shipping-badge">' + escapeHtml(product.shippingMode || "Fret Aérien") + "</span>" +
-          "</div>" +
-          '<div class="product-slide-body">' +
-            '<span class="card-tag" style="align-self:flex-start;margin-bottom:10px;">' + escapeHtml(product.category || "Chine") + "</span>" +
-            "<h3>" + escapeHtml(product.name) + "</h3>" +
-            '<p class="product-slide-desc">' + escapeHtml(product.description || "") + "</p>" +
-            '<div class="product-price-row">' +
-              '<span class="product-price">' + escapeHtml(info.priceFcfaText) + "</span>" +
-              (info.priceRmbText ? '<span class="product-price-rmb">' + escapeHtml(info.priceRmbText) + "</span>" : "") +
-            "</div>" +
-            '<div class="product-meta">Minimum (MOQ) : ' + escapeHtml(product.moq || "1 unité") + "</div>" +
-            '<div class="product-slide-actions">' +
-              '<a href="' + info.waUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Commander sur WhatsApp</a>' +
-              '<a href="' + info.orderUrl + '" class="btn btn-outline btn-sm">Bon de commande</a>' +
-            "</div>" +
-          "</div>" +
-        "</article>" +
-      "</div>"
-    );
-  }
-
   document.addEventListener("DOMContentLoaded", async function () {
     const featuredGrid = document.getElementById("featuredProductsGrid");
     const catalogGrid = document.getElementById("catalogProductsGrid");
@@ -132,7 +103,7 @@
 
     const allProducts = await fetchPublishedProducts();
 
-    // 1. Diaporama Accueil (jusqu'à 12 produits publiés, en priorisant featured)
+    // 1. Carrousel multi-cartes Accueil (3 cartes sur PC, 2 sur tablette, 1 sur mobile)
     if (featuredGrid) {
       const sorted = allProducts.slice().sort(function (a, b) {
         return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
@@ -151,15 +122,38 @@
 
         if (total === 0) {
           featuredGrid.innerHTML =
-            '<div class="product-slide"><div class="card" style="text-align:center;">Aucun produit publié pour le moment.</div></div>';
+            '<div class="product-slide"><div class="card" style="text-align:center;width:100%;">Aucun produit publié pour le moment.</div></div>';
           if (prevBtn) prevBtn.hidden = true;
           if (nextBtn) nextBtn.hidden = true;
           if (footer) footer.hidden = true;
         } else {
-          featuredGrid.innerHTML = shown.map(renderProductSlide).join("");
           let currentIndex = 0;
           let isPaused = false;
+          let isTransitioning = false;
+          let transitionGuard = null;
           let timerId = null;
+
+          function getVisibleCount() {
+            if (window.innerWidth > 1024) return 3;
+            if (window.innerWidth > 680) return 2;
+            return 1;
+          }
+
+          let lastVisibleCount = getVisibleCount();
+
+          function buildSlides() {
+            const visibleCount = getVisibleCount();
+            lastVisibleCount = visibleCount;
+            const cloneCount = total >= 2 ? Math.min(visibleCount, total) : 0;
+            const items = total >= 2 ? shown.concat(shown.slice(0, cloneCount)) : shown;
+            featuredGrid.innerHTML = items
+              .map(function (p) {
+                return '<div class="product-slide">' + renderProductCard(p) + "</div>";
+              })
+              .join("");
+          }
+
+          buildSlides();
 
           if (total <= 1) {
             if (prevBtn) prevBtn.hidden = true;
@@ -188,19 +182,94 @@
             }
           }
 
-          function goToSlide(idx) {
-            currentIndex = (idx + total) % total;
-            featuredGrid.style.transform = "translateX(-" + currentIndex * 100 + "%)";
+          function getStepWidth() {
+            const firstSlide = featuredGrid.querySelector(".product-slide");
+            if (!firstSlide) return 0;
+            return firstSlide.getBoundingClientRect().width + 20;
+          }
+
+          function updateIndicators(logicalIdx) {
+            const normalized = ((logicalIdx % total) + total) % total;
             if (dotsBox) {
               dotsBox.querySelectorAll(".carousel-dot").forEach(function (dot, i) {
-                const active = i === currentIndex;
+                const active = i === normalized;
                 dot.classList.toggle("active", active);
                 dot.setAttribute("aria-selected", active ? "true" : "false");
               });
             }
             if (counterEl) {
-              counterEl.textContent = currentIndex + 1 + " / " + total;
+              counterEl.textContent = normalized + 1 + " / " + total;
             }
+          }
+
+          function applyTransform(idx, animate) {
+            const step = getStepWidth();
+            featuredGrid.style.transition = animate
+              ? "transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)"
+              : "none";
+            featuredGrid.style.transform = "translateX(-" + idx * step + "px)";
+          }
+
+          function clearGuard() {
+            if (transitionGuard) {
+              clearTimeout(transitionGuard);
+              transitionGuard = null;
+            }
+          }
+
+          function settleForwardLoop() {
+            clearGuard();
+            if (currentIndex >= total) {
+              currentIndex = 0;
+              applyTransform(0, false);
+            }
+            isTransitioning = false;
+          }
+
+          featuredGrid.addEventListener("transitionend", function (e) {
+            if (e.target === featuredGrid && e.propertyName === "transform") {
+              settleForwardLoop();
+            }
+          });
+
+          function goToNext() {
+            if (total <= 1 || isTransitioning) return;
+            isTransitioning = true;
+            currentIndex += 1;
+            applyTransform(currentIndex, true);
+            updateIndicators(currentIndex);
+            clearGuard();
+            transitionGuard = setTimeout(settleForwardLoop, 600);
+          }
+
+          function goToPrev() {
+            if (total <= 1 || isTransitioning) return;
+            isTransitioning = true;
+            if (currentIndex === 0) {
+              currentIndex = total;
+              applyTransform(total, false);
+              void featuredGrid.offsetWidth;
+            }
+            currentIndex -= 1;
+            applyTransform(currentIndex, true);
+            updateIndicators(currentIndex);
+            clearGuard();
+            transitionGuard = setTimeout(function () {
+              isTransitioning = false;
+            }, 600);
+          }
+
+          function goToSlide(idx) {
+            if (total <= 1 || isTransitioning) return;
+            const target = ((idx % total) + total) % total;
+            isTransitioning = true;
+            currentIndex = target;
+            applyTransform(currentIndex, true);
+            updateIndicators(currentIndex);
+            clearGuard();
+            transitionGuard = setTimeout(function () {
+              isTransitioning = false;
+            }, 600);
           }
 
           function stopTimer() {
@@ -213,24 +282,23 @@
           function startTimer() {
             stopTimer();
             if (total > 1 && !isPaused) {
-              timerId = setInterval(function () {
-                goToSlide(currentIndex + 1);
-              }, 4500);
+              timerId = setInterval(goToNext, 3800);
             }
           }
 
-          goToSlide(0);
+          applyTransform(0, false);
+          updateIndicators(0);
           startTimer();
 
           if (prevBtn) {
             prevBtn.addEventListener("click", function () {
-              goToSlide(currentIndex - 1);
+              goToPrev();
               startTimer();
             });
           }
           if (nextBtn) {
             nextBtn.addEventListener("click", function () {
-              goToSlide(currentIndex + 1);
+              goToNext();
               startTimer();
             });
           }
@@ -278,12 +346,30 @@
               if (!e.changedTouches || !e.changedTouches[0] || total <= 1) return;
               const diff = e.changedTouches[0].clientX - touchStartX;
               if (Math.abs(diff) >= 40) {
-                goToSlide(diff < 0 ? currentIndex + 1 : currentIndex - 1);
+                if (diff < 0) {
+                  goToNext();
+                } else {
+                  goToPrev();
+                }
                 startTimer();
               }
             },
             { passive: true }
           );
+
+          let resizeTimer = null;
+          window.addEventListener("resize", function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () {
+              const nextVisible = getVisibleCount();
+              if (nextVisible !== lastVisibleCount) {
+                buildSlides();
+              }
+              currentIndex = currentIndex % total;
+              applyTransform(currentIndex, false);
+              updateIndicators(currentIndex);
+            }, 150);
+          });
         }
       } else {
         featuredGrid.innerHTML =
