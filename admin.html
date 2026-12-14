@@ -38,14 +38,14 @@
           <h1 style="font-size:1.75rem;margin-bottom:8px;">Connexion Espace Équipe</h1>
           <p style="margin-bottom:20px;">Gérez vos colis Chine–Sénégal, vos demandes de devis clients et vos tarifs en direct.</p>
 
-          <form id="adminLoginForm" class="form-grid">
+          <form id="adminLoginForm" class="form-grid" autocomplete="off">
             <div class="field">
               <label for="adminEmail">Adresse e-mail</label>
-              <input type="email" id="adminEmail" placeholder="exemple@barakatransit.com" value="ngouyefama17@gmail.com" required />
+              <input type="email" id="adminEmail" name="admin_email" placeholder="Votre adresse e-mail" autocomplete="off" required />
             </div>
             <div class="field">
               <label for="adminPassword">Mot de passe</label>
-              <input type="password" id="adminPassword" placeholder="Votre mot de passe" required />
+              <input type="password" id="adminPassword" name="admin_password" placeholder="Votre mot de passe" autocomplete="off" required />
             </div>
             <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
           </form>
@@ -60,7 +60,7 @@
           <div>
             <span class="eyebrow eyebrow-gold" id="adminRoleBadge">Super Admin • Accès complet</span>
             <h1 style="font-size:1.85rem;margin-bottom:4px;">Tableau de bord BARAKA TRANSIT</h1>
-            <p style="margin-bottom:0;">Connecté en tant que <strong id="adminEmailDisplay">ngouyefama17@gmail.com</strong></p>
+            <p style="margin-bottom:0;">Connecté en tant que <strong id="adminEmailDisplay">—</strong></p>
           </div>
           <button type="button" id="refreshAdminBtn" class="btn btn-outline btn-sm">Actualiser les données</button>
         </div>

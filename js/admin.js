@@ -752,6 +752,10 @@
         if (readyFb) await readyFb.signOutAdmin();
       }
       setToken("");
+      state.currentUser = null;
+      const emailDisplay = document.getElementById("adminEmailDisplay");
+      if (emailDisplay) emailDisplay.textContent = "—";
+      loginForm.reset();
       switchToLogin();
     });
 
