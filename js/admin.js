@@ -860,7 +860,7 @@
           const fileInput = document.getElementById("cmsLogoFile");
           const file = fileInput && fileInput.files && fileInput.files[0];
           let logoUrl = document.getElementById("cmsLogoUrl").value.trim();
-          if (file) logoUrl = await compressImageFile(file);
+          if (file) logoUrl = await compressImageFile(file, "logo");
 
           await saveSettingsPayload({
             cms: {
@@ -883,6 +883,7 @@
               }
             }
           });
+          if (fileInput) clearFileUploadFeedback(fileInput);
           showToast("Identité, coordonnées et couleurs mises à jour sur tout le site.");
           await loadOverview();
         } catch (err) {
@@ -896,13 +897,15 @@
       cmsHomeForm.addEventListener("submit", async function (event) {
         event.preventDefault();
         try {
-          const heroFile = document.getElementById("cmsHeroImageFile").files[0];
+          const heroInput = document.getElementById("cmsHeroImageFile");
+          const heroFile = heroInput && heroInput.files && heroInput.files[0];
           let heroImageUrl = document.getElementById("cmsHeroImageUrl").value.trim();
-          if (heroFile) heroImageUrl = await compressImageFile(heroFile);
+          if (heroFile) heroImageUrl = await compressImageFile(heroFile, "banner");
 
-          const whFile = document.getElementById("cmsWarehouseImageFile").files[0];
+          const whInput = document.getElementById("cmsWarehouseImageFile");
+          const whFile = whInput && whInput.files && whInput.files[0];
           let warehouseImageUrl = document.getElementById("cmsWarehouseImageUrl").value.trim();
-          if (whFile) warehouseImageUrl = await compressImageFile(whFile);
+          if (whFile) warehouseImageUrl = await compressImageFile(whFile, "banner");
 
           await saveSettingsPayload({
             cms: {
@@ -920,6 +923,8 @@
               }
             }
           });
+          if (heroInput) clearFileUploadFeedback(heroInput);
+          if (whInput) clearFileUploadFeedback(whInput);
           showToast("Page d'accueil mise à jour avec succès.");
           await loadOverview();
         } catch (err) {
@@ -1385,48 +1390,242 @@
     }
 
     // =========================================================================
-    // Gestion des produits (onglet Produits + compression image + modale)
+    // Compression adaptative automatique des images & gestion des produits
     // =========================================================================
-    function compressImageFile(file) {
+    const IMAGE_PRESETS = {
+      logo: { maxDim: 480, maxBytes: 120 * 1024, preserveAlpha: true },
+      banner: { maxDim: 1100, maxBytes: 240 * 1024, preserveAlpha: false },
+      product: { maxDim: 960, maxBytes: 220 * 1024, preserveAlpha: false }
+    };
+
+    const compressedImageCache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+    const compressedMetaCache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+
+    let supportsWebpCache = null;
+    function browserSupportsWebp() {
+      if (supportsWebpCache !== null) return supportsWebpCache;
+      try {
+        const c = document.createElement("canvas");
+        c.width = 2;
+        c.height = 2;
+        supportsWebpCache = c.toDataURL("image/webp", 0.8).indexOf("data:image/webp") === 0;
+      } catch {
+        supportsWebpCache = false;
+      }
+      return supportsWebpCache;
+    }
+
+    function formatFileSize(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return b + " o";
+      if (b < 1024 * 1024) return Math.round(b / 1024) + " Ko";
+      return (b / (1024 * 1024)).toFixed(1).replace(".", ",") + " Mo";
+    }
+
+    function clearFileUploadFeedback(inputEl) {
+      if (!inputEl) return;
+      inputEl.value = "";
+      const note = inputEl.parentElement && inputEl.parentElement.querySelector(".upload-compress-info");
+      if (note) note.remove();
+    }
+
+    function clearFormUploadNotes(formEl) {
+      if (!formEl) return;
+      formEl.querySelectorAll(".upload-compress-info").forEach(function (n) {
+        n.remove();
+      });
+    }
+
+    function readFileAsDataUrl(file) {
       return new Promise(function (resolve, reject) {
-        if (!file) {
-          resolve("");
-          return;
-        }
         const reader = new FileReader();
         reader.onerror = function () {
           reject(new Error("Impossible de lire le fichier image."));
         };
         reader.onload = function (evt) {
-          const img = new Image();
-          img.onerror = function () {
-            reject(new Error("Format d'image non pris en charge."));
-          };
-          img.onload = function () {
-            const maxDim = 720;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w >= h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
-              }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
-          };
-          img.src = evt.target.result;
+          resolve(evt.target.result);
         };
         reader.readAsDataURL(file);
       });
     }
+
+    function loadImageElement(file) {
+      return new Promise(function (resolve, reject) {
+        const hasObjectUrl = typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
+        const src = hasObjectUrl ? URL.createObjectURL(file) : null;
+        const img = new Image();
+
+        function cleanup() {
+          if (src) {
+            try {
+              URL.revokeObjectURL(src);
+            } catch {
+              // Ignorer
+            }
+          }
+        }
+
+        img.onerror = function () {
+          cleanup();
+          reject(new Error("Format d'image non pris en charge."));
+        };
+        img.onload = function () {
+          cleanup();
+          resolve(img);
+        };
+
+        if (src) {
+          img.src = src;
+        } else {
+          readFileAsDataUrl(file)
+            .then(function (dataUrl) {
+              img.src = dataUrl;
+            })
+            .catch(reject);
+        }
+      });
+    }
+
+    async function compressImageFile(file, presetName) {
+      if (!file) return "";
+      const presetKey = IMAGE_PRESETS[presetName] ? presetName : "product";
+      const cfgPreset = IMAGE_PRESETS[presetKey];
+
+      if (compressedImageCache && compressedImageCache.has(file)) {
+        const cached = compressedImageCache.get(file);
+        if (cached && cached.presetKey === presetKey) {
+          return cached.dataUrl;
+        }
+      }
+
+      if (file.type === "image/svg+xml" && file.size <= cfgPreset.maxBytes) {
+        const svgUrl = await readFileAsDataUrl(file);
+        if (compressedImageCache) {
+          compressedImageCache.set(file, { presetKey, dataUrl: svgUrl });
+        }
+        if (compressedMetaCache) {
+          compressedMetaCache.set(file, {
+            originalSize: file.size,
+            finalSize: svgUrl.length,
+            width: "SVG",
+            height: "",
+            format: "SVG"
+          });
+        }
+        return svgUrl;
+      }
+
+      const img = await loadImageElement(file);
+      let w = img.naturalWidth || img.width || 1;
+      let h = img.naturalHeight || img.height || 1;
+      if (w > cfgPreset.maxDim || h > cfgPreset.maxDim) {
+        if (w >= h) {
+          h = Math.max(1, Math.round((h * cfgPreset.maxDim) / w));
+          w = cfgPreset.maxDim;
+        } else {
+          w = Math.max(1, Math.round((w * cfgPreset.maxDim) / h));
+          h = cfgPreset.maxDim;
+        }
+      }
+
+      const useWebp = browserSupportsWebp();
+      const mimeType = useWebp ? "image/webp" : "image/jpeg";
+      const qualities = [0.82, 0.72, 0.62, 0.52, 0.42];
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      let bestDataUrl = "";
+      let finalW = w;
+      let finalH = h;
+
+      for (let round = 0; round < 5; round++) {
+        canvas.width = finalW;
+        canvas.height = finalH;
+        if (!useWebp || !cfgPreset.preserveAlpha) {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, finalW, finalH);
+        } else {
+          ctx.clearRect(0, 0, finalW, finalH);
+        }
+        ctx.drawImage(img, 0, 0, finalW, finalH);
+
+        for (let q = 0; q < qualities.length; q++) {
+          bestDataUrl = canvas.toDataURL(mimeType, qualities[q]);
+          if (bestDataUrl.length <= cfgPreset.maxBytes) {
+            break;
+          }
+        }
+        if (bestDataUrl.length <= cfgPreset.maxBytes || Math.max(finalW, finalH) <= 260) {
+          break;
+        }
+        finalW = Math.max(200, Math.round(finalW * 0.78));
+        finalH = Math.max(200, Math.round(finalH * 0.78));
+      }
+
+      if (compressedImageCache) {
+        compressedImageCache.set(file, { presetKey, dataUrl: bestDataUrl });
+      }
+      if (compressedMetaCache) {
+        compressedMetaCache.set(file, {
+          originalSize: file.size,
+          finalSize: Math.round((bestDataUrl.length * 3) / 4),
+          width: finalW,
+          height: finalH,
+          format: useWebp ? "WebP" : "JPEG"
+        });
+      }
+      return bestDataUrl;
+    }
+
+    const INPUT_COMPRESS_PRESETS = {
+      cmsLogoFile: "logo",
+      partnerLogoFile: "logo",
+      cmsHeroImageFile: "banner",
+      cmsWarehouseImageFile: "banner"
+    };
+
+    document.querySelectorAll("input[type='file'][accept*='image']").forEach(function (inputEl) {
+      inputEl.addEventListener("change", async function () {
+        const parent = inputEl.parentElement;
+        let note = parent && parent.querySelector(".upload-compress-info");
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) {
+          if (note) note.remove();
+          return;
+        }
+        if (parent && !note) {
+          note = document.createElement("small");
+          note.className = "upload-compress-info";
+          parent.appendChild(note);
+        }
+        if (note) {
+          note.classList.remove("is-error");
+          note.textContent = "Compression de " + formatFileSize(file.size) + " en cours...";
+        }
+        const preset = INPUT_COMPRESS_PRESETS[inputEl.id] || "product";
+        try {
+          await compressImageFile(file, preset);
+          const meta = compressedMetaCache && compressedMetaCache.get(file);
+          if (note && meta) {
+            const dimLabel = meta.height ? meta.width + "×" + meta.height : meta.width;
+            note.textContent =
+              "Optimisée (" +
+              meta.format +
+              " " +
+              dimLabel +
+              ") : " +
+              formatFileSize(meta.originalSize) +
+              " → " +
+              formatFileSize(meta.finalSize);
+          }
+        } catch (err) {
+          if (note) {
+            note.classList.add("is-error");
+            note.textContent = err.message || "Image invalide.";
+          }
+        }
+      });
+    });
 
     const fmtMoney = new Intl.NumberFormat("fr-FR");
 
@@ -1565,6 +1764,7 @@
             });
           }
           createProdForm.reset();
+          clearFormUploadNotes(createProdForm);
           document.getElementById("prodPublished").checked = true;
           document.getElementById("prodFeatured").checked = true;
           showToast("Produit ajouté et synchronisé !");
@@ -1745,7 +1945,7 @@
           const file = fileInput && fileInput.files && fileInput.files[0];
           let logoUrl = (document.getElementById("partnerLogoUrl").value || "").trim();
           if (file) {
-            logoUrl = await compressImageFile(file);
+            logoUrl = await compressImageFile(file, "logo");
           }
 
           const name = (document.getElementById("partnerName").value || "").trim();
@@ -1764,6 +1964,7 @@
             });
           }
           createPartnerForm.reset();
+          clearFormUploadNotes(createPartnerForm);
           showToast("Entreprise ajoutée dans « Ils nous ont fait confiance » !");
           await loadOverview();
         } catch (err) {

@@ -2467,6 +2467,22 @@ tbody tr:hover {
   background: var(--green-soft);
 }
 
+.upload-compress-info {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.upload-compress-info.is-error {
+  background: #FDECEA;
+  color: #B42318;
+}
+
 @media (max-width: 1024px) {
   .products-carousel {
     --slides-per-view: 2;
